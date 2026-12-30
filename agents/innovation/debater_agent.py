@@ -2,6 +2,7 @@
 Debater agent that critiques and challenges innovation proposals.
 """
 from typing import Dict
+from groq import BadRequestError
 from langchain_groq import ChatGroq
 from langchain_core.messages import SystemMessage, HumanMessage
 from states.agent_state import MarketResearchState
@@ -14,13 +15,17 @@ async def debate_proposal(state: MarketResearchState) -> Dict:
     """
     llm = ChatGroq(
         groq_api_key=state.groq_api_key,
-        model_name="llama-3.1-8b-instant",
+        model_name="openai/gpt-oss-20b",
+        reasoning_effort="low",
         temperature=0.7,
-        max_tokens=1500
+        max_tokens=3000  # includes reasoning tokens
     )
     
     # Bind web_search tool to the LLM for autonomous tool calling
-    llm_with_tools = llm.bind_tools([web_search])
+    # Groq returns a 400 when the model writes a malformed tool call; asking again usually works
+    llm_with_tools = llm.bind_tools([web_search]).with_retry(
+        retry_if_exception_type=(BadRequestError,), stop_after_attempt=4
+    )
     
     # Let the LLM autonomously decide when to use web search
     messages = [

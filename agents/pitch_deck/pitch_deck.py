@@ -1,9 +1,16 @@
+import json
+from html import escape
 from typing import Dict
+from groq import BadRequestError
 from langchain_groq import ChatGroq
 from langchain_core.messages import SystemMessage, HumanMessage
+from langgraph.config import get_stream_writer
 from states.agent_state import MarketResearchState
 from tools.save_pitch_deck_html import save_pitch_deck_html
 from tools.image_search import image_search
+
+MAX_IMAGES = 4
+MAX_TOOL_ROUNDS = 4
 
 
 async def generate_pitch_deck(state: MarketResearchState) -> Dict:
@@ -13,20 +20,25 @@ async def generate_pitch_deck(state: MarketResearchState) -> Dict:
     """
     llm = ChatGroq(
         groq_api_key=state.groq_api_key,
-        model_name="llama-3.3-70b-versatile",
+        model_name="openai/gpt-oss-120b",
+        reasoning_effort="low",
         temperature=0.7,
-        max_tokens=500
+        max_tokens=4000,  # includes reasoning tokens
+        max_retries=5  # one call per slide can hit per-minute rate limits
     )
     
     # Bind image_search tool to the LLM for autonomous tool calling
-    llm_with_tools = llm.bind_tools([image_search])
+    # Groq returns a 400 when the model writes a malformed tool call; asking again usually works
+    llm_with_tools = llm.bind_tools([image_search]).with_retry(
+        retry_if_exception_type=(BadRequestError,), stop_after_attempt=4
+    )
     
     print("Content Received: ", "\nDescription: ", state.product_description, "\nMarket Analysis: ", state.market_synthesis, "\nInnovation: ", state.current_proposal)
     
     # Step 1: Generate a high-level plan
     print("\n\n Step 1: Creating slide structure plan...")
     plan_messages = [
-        SystemMessage(content="""Create a detailed plan for a pitch deck with 10-20 slides. For each slide, specify:
+        SystemMessage(content="""Create a detailed plan for a pitch deck with 8-10 slides. For each slide, specify:
 1. Slide number and title
 2. Key content points to cover (3-5 bullet points)
 3. Suggested layout approach
@@ -67,14 +79,17 @@ Plan 8-10 slides with detailed content points for each.""")
     
     # Parse the plan to extract slide information
     import re
-    slide_sections = re.split(r'SLIDE \d+:', slide_plan)
+    slide_sections = re.split(r'(?im)^[\s#*]*SLIDE\s+\d+\s*[:.\-–—]', slide_plan)
+    if len(slide_sections) < 2:
+        raise ValueError(f"Could not find any slides in the plan:\n{slide_plan}")
     
     for i, section in enumerate(slide_sections[1:], 1):  # Skip first empty section
         print(f"\n📝 Generating Slide {i}...")
+        get_stream_writer()({"slide": i, "slides": len(slide_sections) - 1})
         
         # Extract slide title and content from the section
         lines = section.strip().split('\n')
-        slide_title = lines[0].strip()
+        slide_title = lines[0].strip(' *#')
         
         slide_messages = [
             SystemMessage(content="""Generate ONE slide using Tailwind CSS. Use this basic format:
@@ -148,18 +163,25 @@ Plan 8-10 slides with detailed content points for each.""")
         response = await llm_with_tools.ainvoke(slide_messages)
         
         # Handle image search if tool calls were made
-        while hasattr(response, 'tool_calls') and response.tool_calls and image_count < 4:
+        for _ in range(MAX_TOOL_ROUNDS):
+            if not response.tool_calls:
+                break
             slide_messages.append(response)
             
             for tool_call in response.tool_calls:
-                image_count += 1
-                query = tool_call['args'].get('query', 'business')
-                print(f"  📸 Searching for image: '{query}'")
+                # Every tool call needs a reply, even once the image budget is spent
+                tool_content = "No image available. Do not search again or use an <img> tag; return the slide HTML now."
+                if image_count < MAX_IMAGES:
+                    query = tool_call['args'].get('query', 'business')
+                    print(f"  📸 Searching for image: '{query}'")
+                    tool_result = image_search.invoke(query)
+                    if json.loads(tool_result)['count']:
+                        image_count += 1
+                        tool_content = f"Image search result: {tool_result}. Use the image URL from this result in your HTML <img> tag with proper styling: class='w-96 h-72 object-cover rounded-xl shadow-2xl'"
                 
-                tool_result = image_search.invoke(query)
                 slide_messages.append({
                     "role": "tool",
-                    "content": f"Image search result: {tool_result}. Use the image URL from this result in your HTML <img> tag with proper styling: class='w-96 h-72 object-cover rounded-xl shadow-2xl'",
+                    "content": tool_content,
                     "tool_call_id": tool_call['id']
                 })
             
@@ -182,6 +204,14 @@ Plan 8-10 slides with detailed content points for each.""")
                            '<img src="https://images.pexels.com/photos/10600142/pexels-photo-10600142.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"', 
                            slide_html)
         
+        # Never save a blank slide: fall back to the planned bullet points
+        if 'class="slide' not in slide_html:
+            print(f"⚠️  Slide {i} came back without HTML, using the plan text instead")
+            points = ''.join(f'<li>{escape(line.strip(" -*"))}</li>' for line in lines[1:]
+                             if line.strip(' -*') and not re.match(r'[\s\-*]*(layout|image needed)\b', line, re.I))
+            slide_html = (f'<div class="slide bg-white p-16 min-h-screen"><h2 class="text-5xl font-bold mb-8">{escape(slide_title)}</h2>'
+                          f'<ul class="space-y-4 text-xl list-disc pl-8">{points}</ul></div>')
+        
         all_slides_html.append(slide_html)
         print(f"✅ Slide {i} generated")
     
@@ -194,7 +224,7 @@ Plan 8-10 slides with detailed content points for each.""")
     import os
     import glob
     
-    slide_pattern = r'<div\s+class="slide"'
+    slide_pattern = r'<div\s+class="slide[\s"]'
     slide_count = len(re.findall(slide_pattern, slides_html))
     
     # Count words
@@ -247,10 +277,12 @@ Plan 8-10 slides with detailed content points for each.""")
         "filename": filename,
         "title": presentation_title
     })
-    print(f"✅ {html_result}")
+    if not html_result.startswith("✅"):
+        raise RuntimeError(html_result)
+    print(html_result)
     
     # Store in state
     state.pitch_deck = slides_html
-    state.pitch_deck_html = html_result
+    state.pitch_deck_html = os.path.join(output_dir, filename)
     
     return state.dict()

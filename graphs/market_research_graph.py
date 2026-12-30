@@ -2,7 +2,7 @@
 LangGraph implementation for market research workflow.
 Orchestrates the flow between market analysis, innovation, and pitch deck agents.
 """
-from typing import Dict, Any
+from typing import Any, Callable, Dict
 from langgraph.graph import StateGraph
 from states.agent_state import MarketResearchState
 
@@ -18,7 +18,8 @@ from agents.pitch_deck.pitch_deck import generate_pitch_deck
 async def market_research_graph(
     product_description: str,
     groq_api_key: str,
-    max_iterations: int = 3
+    max_iterations: int = 3,
+    on_progress: Callable[[str, Dict[str, Any]], None] | None = None
 ) -> Dict[str, Any]:
     """
     Create and execute the market research workflow graph.
@@ -27,6 +28,8 @@ async def market_research_graph(
         product_description: Description of the product to analyze
         groq_api_key: API key for ChatGroq
         max_iterations: Maximum number of innovation-debate iterations
+        on_progress: Called with (node name, state) after each node, and with
+            ("slide", {"slide": n, "slides": total}) as each slide starts
     """
     
     # Create the graph with state schema
@@ -80,5 +83,14 @@ async def market_research_graph(
     ).dict()
 
     # Run the graph
-    result = await app.ainvoke(initial_state)
+    result = initial_state
+    async for mode, chunk in app.astream(initial_state, stream_mode=["updates", "custom"]):
+        if mode == "custom":
+            node, payload = "slide", chunk
+        else:
+            # Every node returns the full state, so the last update is the result
+            node, payload = next(iter(chunk.items()))
+            result = payload
+        if on_progress:
+            on_progress(node, payload)
     return result

@@ -46,7 +46,7 @@ def save_pitch_deck_html(
         
         # Count slides  
         import re
-        slide_pattern = r'<div\s+class="slide"'  # Matches: <div class="slide" or <div class="slide "
+        slide_pattern = r'<div\s+class="slide[\s"]'  # Matches: <div class="slide" or <div class="slide "
         slide_count = len(re.findall(slide_pattern, slides_html))
         
         return f"✅ Pitch deck saved to {file_path} with {slide_count} slides. Open in browser to view."

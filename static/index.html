@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Startup Pitch Deck</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root {
+  --page: #eeefef; --sheet: #fbfbfb; --line: #1d202418; --line-strong: #1d202440;
+  --text: #1d2024; --text-2: #4b5056; --muted: #666b71; --pen: #b3261e;
+  --ease: cubic-bezier(.2, 0, 0, 1);
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--page); color: var(--text); font: 400 16px/24px "Schibsted Grotesk", system-ui, sans-serif; }
+button, textarea { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+.app { display: grid; grid-template-columns: 400px minmax(0, 1fr); min-height: 100vh; max-width: 1600px; margin: auto; }
+aside { padding: 32px; border-right: 1px solid var(--line); position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+main { padding: 32px; display: grid; gap: 32px; align-content: start; }
+.name { font-weight: 600; margin-bottom: 40px; }
+h1 { font-size: 32px; line-height: 36px; font-weight: 500; letter-spacing: -.02em; margin-bottom: 32px; text-wrap: balance; }
+h2 { font-size: 20px; line-height: 28px; font-weight: 500; }
+label { display: block; font-weight: 500; margin-bottom: 8px; }
+textarea { width: 100%; height: 200px; padding: 12px; resize: vertical; background: var(--sheet); border: 1px solid var(--line-strong); border-radius: 8px; }
+textarea:disabled { color: var(--text-2); background: transparent; }
+.under { display: flex; justify-content: space-between; gap: 16px; margin: 8px 0 16px; font-size: 14px; line-height: 20px; color: var(--muted); }
+.link { background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.button { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 20px; border: 1px solid var(--text); border-radius: 8px; background: var(--text); color: var(--sheet); font-weight: 500; text-decoration: none; cursor: pointer; transition: background-color .15s var(--ease); }
+.button:hover { background: #383d43; }
+.button:disabled { background: transparent; border-color: var(--line-strong); color: var(--muted); cursor: default; }
+.button.quiet { background: transparent; color: var(--text); border-color: var(--line-strong); }
+.button.quiet:hover { background: #1d20240d; }
+form .button { width: 100%; }
+.error { margin-top: 16px; color: var(--pen); }
+.status { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
+.status p { font-weight: 500; }
+.status small { display: block; font-size: 14px; line-height: 20px; color: var(--muted); }
+progress { appearance: none; display: block; width: 100%; height: 4px; margin: 12px 0; border: 0; background: var(--line); }
+progress::-webkit-progress-bar { background: var(--line); }
+progress::-webkit-progress-value { background: var(--text); }
+progress::-moz-progress-bar { background: var(--text); }
+.sheet { background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 24px; min-width: 0; }
+.split { display: grid; grid-template-columns: 1fr 1fr; }
+.split > div { min-width: 0; padding-right: 24px; }
+.split > div + div { padding: 0 0 0 24px; border-left: 1px solid var(--line); }
+.round { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; }
+.note { color: var(--pen); border-left: 2px solid var(--pen); padding-left: 16px; align-self: start; }
+.wait { color: var(--muted); }
+.copy { margin-top: 12px; font-size: 15px; overflow-wrap: anywhere; }
+.copy.clip { max-height: 264px; overflow: hidden; mask-image: linear-gradient(#000 75%, transparent); }
+.copy > * + * { margin-top: 12px; }
+.copy h3 { font-size: 15px; line-height: 24px; font-weight: 600; }
+.copy ul { padding-left: 20px; }
+.copy li + li { margin-top: 4px; }
+.copy table { border-collapse: collapse; font-size: 14px; line-height: 20px; display: block; overflow-x: auto; }
+.copy td { border-top: 1px solid var(--line); padding: 8px 12px 8px 0; vertical-align: top; min-width: 96px; }
+.copy tr:first-child td { font-weight: 500; border-top: 0; }
+.copy strong { font-weight: 600; }
+.more { margin-top: 12px; font-size: 14px; color: var(--text-2); }
+.deck { order: -1; }
+.deck header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.actions { display: flex; gap: 8px; }
+.frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; border: 1px solid var(--line-strong); background: #fff; }
+.frame iframe { position: absolute; left: 0; top: 0; width: 1440px; height: 810px; border: 0; transform-origin: 0 0; }
+.caution { margin-top: 12px; font-size: 14px; line-height: 20px; color: var(--text-2); }
+.plan { padding: 0; list-style: none; }
+.plan li { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; padding: 20px 0; border-top: 1px solid var(--line); }
+.plan li:first-child { border-top: 0; padding-top: 0; }
+.plan li:last-child { padding-bottom: 0; }
+.plan strong { font-weight: 500; }
+.plan span { color: var(--text-2); }
+.plan .red, .plan .red + span { color: var(--pen); }
+@media (max-width: 1100px) { .round { grid-template-columns: 1fr; gap: 24px; } }
+@media (max-width: 860px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  aside { position: static; height: auto; padding: 24px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .name { margin-bottom: 24px; }
+  h1 { font-size: 28px; line-height: 32px; margin-bottom: 24px; }
+  textarea { height: 160px; }
+  main { padding: 24px 16px; gap: 24px; }
+  .sheet { padding: 16px; }
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .split > div { padding: 0; }
+  .split > div + div { padding: 24px 0 0; margin-top: 24px; border-left: 0; border-top: 1px solid var(--line); }
+  .plan li { grid-template-columns: 1fr; gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <p class="name">Startup Pitch Deck</p>
+    <h1>Have your idea argued over, then get the deck</h1>
+    <form id="form">
+      <label for="idea">Your idea</label>
+      <textarea id="idea" required minlength="30" maxlength="2000" aria-describedby="hint" placeholder="What it is, who pays for it, where they would use it and what it costs"></textarea>
+      <div class="under"><button class="link" type="button" id="example">Use an example</button><span id="hint">0 of 2,000 characters</span></div>
+      <button class="button" id="submit">Make the deck</button>
+      <p class="error" id="error" role="alert" hidden></p>
+    </form>
+    <section class="status" id="status" hidden>
+      <p id="step" role="status"></p>
+      <progress id="bar" max="1" value="0" aria-label="Progress"></progress>
+      <small id="detail"></small>
+      <button class="link more" id="again" type="button" hidden>Start another idea</button>
+    </section>
+  </aside>
+  <main id="main">
+    <section class="sheet" id="plan">
+      <ul class="plan">
+        <li><strong>The case for</strong><span>An analyst looks for customers, timing and room to grow, using web searches</span></li>
+        <li><strong>The case against</strong><span>A second analyst looks for rivals, rules and ways it could fail</span></li>
+        <li><strong>The verdict</strong><span>Both sides are weighed in one short summary</span></li>
+        <li><strong>The proposal</strong><span>The idea is reworked to answer what the analysts found</span></li>
+        <li><strong class="red">The critic</strong><span>Each proposal gets marked up, then reworked again</span></li>
+        <li><strong>The deck</strong><span>About 8 to 10 slides you can present in a browser or download</span></li>
+      </ul>
+    </section>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const EXAMPLE = "A perfume dispenser placed outside hotels and restaurants. People choose from a range of cheap and expensive perfumes, pick how many sprays they want and pay for that amount. One spray costs about 10 rupees.";
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+let timer, shown = {};
+
+// The agents write Markdown. Build DOM nodes from it so their text is never treated as HTML.
+const inline = s => s.replace(/<br\s*\/?>/gi, " ").split(/\*\*(.+?)\*\*/g).map((t, i) => i % 2 ? el("strong", { textContent: t }) : t.replace(/[*`]/g, ""));
+function copy(text) {
+  const out = el("div", { className: "copy" });
+  let list, table;
+  for (const raw of text.split("\n")) {
+    const line = raw.trim(); let m;
+    if (!line.startsWith("|")) table = null;
+    if (!line || /^([-*_]\s*){3,}$/.test(line)) { if (line) list = null; continue; }
+    if (line.startsWith("|")) {
+      list = null;
+      if (/^[|\s:-]+$/.test(line)) continue;
+      if (!table) out.append(table = el("table"));
+      table.append(el("tr", {}, ...line.replace(/^\||\|$/g, "").split("|").map(c => el("td", {}, ...inline(c.trim())))));
+    } else if (m = line.match(/^#+\s+(.*)/)) { list = null; out.append(el("h3", {}, ...inline(m[1]))); }
+    else if (m = line.match(/^[-*•]\s+(.*)/)) { if (!list) out.append(list = el("ul")); list.append(el("li", {}, ...inline(m[1]))); }
+    else { list = null; out.append(el("p", {}, ...inline(line))); }
+  }
+  return out;
+}
+function block(title, text, waiting) {
+  const box = el("div", {}, el("h2", { textContent: title }));
+  if (!text) { box.append(el("p", { className: "copy wait", textContent: waiting })); return box; }
+  const body = copy(text);
+  box.append(body);
+  requestAnimationFrame(() => {
+    if (body.scrollHeight < 340) return;
+    body.classList.add("clip");
+    const more = el("button", { className: "link more", type: "button", textContent: "Read all" });
+    more.setAttribute("aria-expanded", "false");
+    more.onclick = () => { const clipped = body.classList.toggle("clip"); more.textContent = clipped ? "Read all" : "Show less"; more.setAttribute("aria-expanded", String(!clipped)); };
+    box.append(more);
+  });
+  return box;
+}
+// Redraw a section only when its content changes, so open text and focus survive polling
+function put(key, content, build) {
+  const sig = JSON.stringify(content);
+  if (shown[key]?.sig === sig) return;
+  const node = build();
+  shown[key] ? shown[key].node.replaceWith(node) : $("main").append(node);
+  shown[key] = { sig, node };
+}
+
+function render(run, id) {
+  $("plan").hidden = true;
+  const live = run.status === "running", idle = run.status === "failed" ? "Not reached" : "Waiting";
+  if (run.status !== "queued") put("cases", [run.case_for, run.case_against, run.status === "failed"], () => el("section", { className: "sheet split" },
+    block("The case for", run.case_for, live ? "Researching the market" : idle),
+    block("The case against", run.case_against, live && run.case_for ? "Looking for ways it fails" : idle)));
+  if (run.synthesis) put("synthesis", run.synthesis, () => el("section", { className: "sheet" }, block("The verdict", run.synthesis)));
+  run.rounds.forEach((r, i) => put("round" + i, [r, run.status === "failed"], () => {
+    const note = block("The critic", r.critique, live ? "Reading the proposal" : idle);
+    note.className = "note";
+    return el("section", { className: "sheet round" }, block(`Proposal, round ${i + 1} of ${run.total_rounds}`, r.proposal), note);
+  }));
+  if (run.status === "done") put("deck", id, () => deck(id));
+
+  const n = run.rounds.length, critiqued = n && run.rounds[n - 1].critique;
+  let step = "Making the case for", at = 0;
+  if (run.case_for) step = "Making the case against", at = 1;
+  if (run.case_against) step = "Weighing both sides", at = 2;
+  if (run.synthesis) step = "Writing the first proposal", at = 3;
+  if (n) at = 3 + n * 2 - (critiqued ? 0 : 1), step = critiqued ? "Reworking the proposal" : "The critic is marking it up";
+  if (critiqued && n === run.total_rounds) step = "Planning the slides";
+  const before = 3 + run.total_rounds * 2, total = before + 10;
+  if (run.slide) step = `Writing slide ${run.slide} of ${run.slides}`, at = before + 10 * (run.slide - 1) / run.slides;
+  if (run.status === "queued") step = "Waiting for another run to finish", at = 0;
+  if (run.status === "done") step = "Your deck is ready", at = total;
+  if (run.status === "failed") step = "The run stopped";
+  if ($("step").textContent !== step) $("step").textContent = step;
+  $("bar").value = at / total;
+  const over = run.status === "done" || run.status === "failed";
+  $("detail").textContent = over ? "" : "This takes several minutes. You can close the page and come back to this address.";
+  $("status").hidden = false;
+  $("again").hidden = run.status !== "done";
+  $("idea").value = run.idea; count();
+  lock(run.status !== "failed");
+  $("submit").textContent = run.status === "failed" ? "Try again" : run.status === "done" ? "Deck made" : "Making the deck";
+  document.title = `${step} - Startup Pitch Deck`;
+  if (run.error) fail(run.error);
+}
+function deck(id) {
+  const frame = el("div", { className: "frame" }), page = el("iframe", { title: "Your pitch deck", src: `/decks/${id}`, allow: "fullscreen" });
+  page.setAttribute("sandbox", "allow-scripts allow-popups");
+  frame.append(page);
+  new ResizeObserver(() => page.style.transform = `scale(${frame.clientWidth / 1440})`).observe(frame);
+  return el("section", { className: "deck" },
+    el("header", {}, el("h2", { textContent: "Your deck" }), el("div", { className: "actions" },
+      el("a", { className: "button quiet", href: `/decks/${id}?download=true`, textContent: "Download" }),
+      el("a", { className: "button", href: `/decks/${id}`, target: "_blank", rel: "noopener", textContent: "Open full size" }))),
+    frame, el("p", { className: "caution", textContent: "The agents can get facts wrong or make up figures. Check every number before you show this to an investor." }));
+}
+const lock = on => { $("idea").disabled = $("submit").disabled = on; $("example").hidden = on; };
+const count = () => $("hint").textContent = `${$("idea").value.length.toLocaleString("en")} of 2,000 characters`;
+const fail = text => { $("error").textContent = text; $("error").hidden = !text; };
+function reset() {
+  clearTimeout(timer);
+  Object.values(shown).forEach(s => s.node.remove()); shown = {};
+  $("plan").hidden = false; $("status").hidden = true; fail(""); lock(false); $("submit").textContent = "Make the deck"; document.title = "Startup Pitch Deck";
+}
+async function poll(id) {
+  if (location.hash.slice(1) !== id) return;
+  let wait = 2000;
+  try {
+    const res = await fetch(`/api/runs/${id}`);
+    if (location.hash.slice(1) !== id) return;
+    if (res.status === 404) { history.replaceState(null, "", "/"); reset(); return fail("That run is gone, because the server was restarted. Start it again."); }
+    if (!res.ok) throw 0;
+    const run = await res.json();
+    fail(""); render(run, id);
+    if (run.status === "done" || run.status === "failed") return;
+  } catch { fail("Lost contact with the server. Trying again."); wait = 5000; }
+  timer = setTimeout(poll, wait, id);
+}
+function open() { reset(); const id = location.hash.slice(1); if (id) { lock(true); poll(id); } }
+$("form").onsubmit = async e => {
+  e.preventDefault(); fail(""); lock(true);
+  try {
+    const res = await fetch("/api/runs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idea: $("idea").value }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Describe the idea in 30 to 2,000 characters");
+    location.hash = data.id;
+  } catch (err) { lock(false); fail(err instanceof TypeError ? "Could not reach the server" : err.message); }
+};
+$("example").onclick = () => { $("idea").value = EXAMPLE; count(); $("idea").focus(); };
+$("again").onclick = () => { history.pushState(null, "", "/"); reset(); $("idea").value = ""; count(); $("idea").focus(); };
+$("idea").oninput = count;
+addEventListener("hashchange", open); addEventListener("popstate", open);
+open(); count();
+</script>
+</body>
+</html>

@@ -13,9 +13,10 @@ async def synthesize_analysis(state: MarketResearchState) -> Dict:
     """
     llm = ChatGroq(
         groq_api_key=state.groq_api_key,
-        model_name="llama-3.1-8b-instant",
+        model_name="openai/gpt-oss-20b",
+        reasoning_effort="low",
         temperature=0.7,
-        max_tokens=300
+        max_tokens=1000  # includes reasoning tokens
     )
     
     synthesis_messages = [
