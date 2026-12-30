@@ -1,6 +1,5 @@
 # On the server: ~/setu/sites/slide-gen.location
-# Without this, the catch-all rule sends /pitch-deck to /setu/pitch-deck. That address is here too because
-# browsers remember the old redirect.
+# Other names for the app. The /setu ones are here because browsers remember an old redirect to them.
 location ~ ^(/setu/slide-gen|(/setu)?/pitch-deck)(/|$) { return 302 /slide-gen/; }
 location = /slide-gen { return 301 /slide-gen/$is_args$args; }
 location /slide-gen/ {
