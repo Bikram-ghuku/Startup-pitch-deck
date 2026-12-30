@@ -135,7 +135,7 @@ docker build -t slide-gen .
 docker run -p 8000:8000 --env-file .env -v slide-gen:/app/output slide-gen
 ```
 
-**Continuous deploy.** `.github/workflows/deploy.yml` runs on every push to `langgraph` or `web-app`:
+**Continuous deploy.** `.github/workflows/deploy.yml` runs on every push to `main`:
 
 | Job | What it does |
 |---|---|

@@ -1,7 +1,7 @@
-# Tests every change. On the branches below it also publishes the Docker image and deploys it.
+# Tests every change. On main it also publishes the Docker image and deploys it.
 name: deploy
 on:
-  push: { branches: [langgraph, web-app], paths-ignore: ["**.md", "docs/**"] }
+  push: { branches: [main], paths-ignore: ["**.md", "docs/**"] }
   pull_request:
 permissions:
   contents: read

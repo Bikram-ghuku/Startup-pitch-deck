@@ -19,7 +19,7 @@ printf '%s\n' "$key_line" | ssh "$@" "$host" 'umask 077; cat > ~/slide-gen/.env;
 ssh "$@" "$host" 'set -e; read -r pub; cd ~/.ssh; cp -p authorized_keys authorized_keys.bak
   { grep -v " slide-gen-deploy$" authorized_keys.bak || true; echo "restrict,command=\"$HOME/slide-gen/deploy.sh\" $pub"; } > authorized_keys' < "$tmp/key.pub"
 # A mistake here must not take the other sites down: nginx checks the file before it is used
-ssh "$@" "$host" 'set -e; site=~/setu/sites/slide-gen.location; mv ~/slide-gen/slide-gen.location "$site"
+ssh "$@" "$host" 'set -e; site=~/setu/sites/slide-gen.location; cat ~/slide-gen/slide-gen.location > "$site"; rm ~/slide-gen/slide-gen.location  # not mv: SELinux labels
   docker exec deploy-nginx-1 nginx -t || { rm "$site"; echo "nginx refused the new file, so it was removed"; exit 1; }
   docker exec deploy-nginx-1 nginx -s reload'
 
