@@ -32,17 +32,22 @@
   </section>
 </main>
 
-<main id="run" hidden>
-  <h1 id="step" role="status"></h1>
-  <p class="lead" id="wait"></p>
-  <ol class="stages" id="stages"></ol>
-  <button class="button" id="retry" hidden>Try again</button>
-  <section class="sheet" id="asks">
-    <h2>Three things only you know</h2>
-    <p class="hint">Answer now or later. They go straight onto your slides.</p>
-    <div class="fields" id="early"></div>
-  </section>
-  <details class="sheet" id="peek"><summary>See what the analysts have found so far</summary><div id="live"></div></details>
+<main class="editor writing" id="run" hidden>
+  <header class="tools">
+    <a class="button quiet" href="./">All decks</a>
+    <div class="file"><h1 id="step" role="status"></h1></div>
+    <p class="hint" id="wait"></p>
+  </header>
+  <nav class="steps" id="steps" aria-label="Steps"></nav>
+  <section class="reader" id="reader" tabindex="-1" aria-label="Output"></section>
+  <aside class="panel" id="asks">
+    <section>
+      <h2>Three things only you know</h2>
+      <p class="hint">Answer now or later. They go straight onto your slides.</p>
+      <div class="fields" id="early"></div>
+      <p class="hint" id="kept" role="status"></p>
+    </section>
+  </aside>
 </main>
 
 <main class="editor" id="work" hidden>
@@ -84,7 +89,10 @@
 
 <dialog class="wide" id="research" aria-labelledby="research-title">
   <div class="row"><h2 id="research-title">The research behind this deck</h2><button class="button quiet" type="button" data-close>Close</button></div>
-  <div id="view-research"></div>
+  <div class="past">
+    <nav class="steps" id="past-steps" aria-label="Steps"></nav>
+    <section class="reader" id="past-reader" tabindex="-1" aria-label="Output"></section>
+  </div>
 </dialog>
 <script src="static/app.js"></script>
 </body>

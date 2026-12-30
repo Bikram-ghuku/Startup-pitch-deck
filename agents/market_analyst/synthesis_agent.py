@@ -4,6 +4,7 @@ Synthesis agent that combines and balances optimistic and pessimistic analyses.
 from typing import Dict
 from langchain_groq import ChatGroq
 from langchain_core.messages import SystemMessage, HumanMessage
+from agents.output_format import answer_format
 from states.agent_state import MarketResearchState
 
 async def synthesize_analysis(state: MarketResearchState) -> Dict:
@@ -28,7 +29,7 @@ async def synthesize_analysis(state: MarketResearchState) -> Dict:
         3. Provide balanced recommendations
         4. Ensure all significant points from both analyses are considered
         
-        Create a nuanced analysis that acknowledges both opportunities and challenges.Keep it short and concise, max 200 words."""),
+        Create a nuanced analysis that acknowledges both opportunities and challenges."""),
         HumanMessage(content=f"""Synthesize these two market analyses into a balanced perspective:
         
         Product Description:
@@ -40,7 +41,8 @@ async def synthesize_analysis(state: MarketResearchState) -> Dict:
         Pessimistic Analysis:
         {state.pessimistic_analysis}
         
-        Provide a comprehensive synthesis that another agent could use to understand the complete market picture.Keep it short and concise, max 200 words.""")
+        Provide a comprehensive synthesis that another agent could use to understand the complete market picture.
+        {answer_format("3 sections: what both agree on, where they disagree, and what to do first")}""")
     ]
     
     synthesis = await llm.ainvoke(synthesis_messages)

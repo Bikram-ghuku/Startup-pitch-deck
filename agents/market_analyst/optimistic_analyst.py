@@ -5,6 +5,7 @@ from typing import Dict
 from langchain_groq import ChatGroq
 from langchain_core.messages import SystemMessage, HumanMessage
 from states.agent_state import MarketResearchState
+from agents.output_format import answer_format
 from agents.search_loop import ask_with_search
 
 async def analyze_optimistically(state: MarketResearchState) -> Dict:
@@ -31,7 +32,7 @@ async def analyze_optimistically(state: MarketResearchState) -> Dict:
         
         Product Description: {state.product_description}
         
-        Research the market opportunities, customer needs, and growth potential. Then provide a detailed analysis focusing on:
+        Research the market opportunities, customer needs, and growth potential. Then give your analysis, choosing the points that matter most from:
         1. Market opportunities and growth indicators
         2. Target customer segments and their needs
         3. Competitive advantages
@@ -39,7 +40,7 @@ async def analyze_optimistically(state: MarketResearchState) -> Dict:
         5. Potential for success
         
         While maintaining credibility, emphasize positive signals and growth potential.
-        Write at most 350 words as short headings and bullet points. Do not use tables.""")
+        {answer_format("4 sections, the strongest reason first")}""")
     ]
     
     state.optimistic_analysis = await ask_with_search(llm, messages, state)

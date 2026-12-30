@@ -118,9 +118,11 @@ def _run(run_id: str) -> None:
 
     def on_progress(node: str, data: dict) -> None:
         with data_lock:
-            if node == "deck":
+            if node == "note":
                 run.update(data)
-            elif node == "optimistic_analysis":
+                return
+            run["looking_up"] = None
+            if node == "optimistic_analysis":
                 run["case_for"] = data["optimistic_analysis"]
             elif node == "pessimistic_analysis":
                 run["case_against"] = data["pessimistic_analysis"]

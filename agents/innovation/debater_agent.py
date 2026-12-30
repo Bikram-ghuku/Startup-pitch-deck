@@ -5,6 +5,7 @@ from typing import Dict
 from langchain_groq import ChatGroq
 from langchain_core.messages import SystemMessage, HumanMessage
 from states.agent_state import MarketResearchState
+from agents.output_format import answer_format
 from agents.search_loop import ask_with_search
 
 async def debate_proposal(state: MarketResearchState) -> Dict:
@@ -35,14 +36,15 @@ async def debate_proposal(state: MarketResearchState) -> Dict:
         Innovation Proposal:
         {state.current_proposal}
         
-        Research technical feasibility and market assumptions as needed. Then provide constructive criticism focusing on:
+        Research technical feasibility and market assumptions as needed. Then give the 3 problems most likely to sink it, chosen from:
         1. Technical feasibility challenges
         2. Resource and implementation constraints
         3. Market assumption validation
         4. Potential failure modes
         5. Areas for improvement
         
-        Ensure criticism is specific, actionable, and aimed at improving the proposal. Limit the critique to 100 words.""")
+        Ensure criticism is specific, actionable, and aimed at improving the proposal.
+        {answer_format("3 sections, the most serious problem first, each with one bullet for the problem and one for how to fix or test it")}""")
     ]
     
     state.current_critique = await ask_with_search(llm, messages, state)

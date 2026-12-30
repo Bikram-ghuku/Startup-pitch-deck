@@ -3,6 +3,7 @@ Shared by every agent that can search the web.
 """
 from groq import BadRequestError
 from langchain_groq import ChatGroq
+from langgraph.config import get_stream_writer
 
 from states.agent_state import MarketResearchState
 from tools.web_search import format_results, search, web_search
@@ -25,7 +26,9 @@ async def ask_with_search(llm: ChatGroq, messages: list, state: MarketResearchSt
             if round_number > MAX_SEARCH_ROUNDS:
                 content = "No more searches are allowed. Answer now with what you have."
             else:
-                results = search(tool_call["args"].get("query", ""))
+                query = tool_call["args"].get("query", "")
+                get_stream_writer()({"looking_up": query})
+                results = search(query)
                 known = {source["url"] for source in state.sources}
                 state.sources += [r for r in results if r["url"] not in known]
                 content = format_results(results)

@@ -5,6 +5,7 @@ from typing import Dict
 from langchain_groq import ChatGroq
 from langchain_core.messages import SystemMessage, HumanMessage
 from states.agent_state import MarketResearchState
+from agents.output_format import answer_format
 from agents.search_loop import ask_with_search
 
 async def analyze_pessimistically(state: MarketResearchState) -> Dict:
@@ -31,15 +32,15 @@ async def analyze_pessimistically(state: MarketResearchState) -> Dict:
         
         Product Description: {state.product_description}
         
-        Research the market, competitors, and potential barriers. Then provide a detailed analysis focusing on:
+        Research the market, competitors, and potential barriers. Then give your analysis, choosing the points that matter most from:
         1. Market risks and barriers to entry
         2. Competitive threats and market saturation
         3. Regulatory challenges and compliance issues
         4. Resource constraints and operational challenges
         5. Potential failure points
         
-        Ensure all significant risks are surfaced and analyzed.
-        Write at most 350 words as short headings and bullet points. Do not use tables.""")
+        Leave out risks that any business has.
+        {answer_format("4 sections, the most serious risk first")}""")
     ]
     
     state.pessimistic_analysis = await ask_with_search(llm, messages, state)
