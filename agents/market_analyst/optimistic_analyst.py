@@ -2,11 +2,10 @@
 Optimistic market analysis that focuses on opportunities and growth potential.
 """
 from typing import Dict
-from groq import BadRequestError
 from langchain_groq import ChatGroq
 from langchain_core.messages import SystemMessage, HumanMessage
 from states.agent_state import MarketResearchState
-from tools.web_search import web_search
+from agents.search_loop import ask_with_search
 
 async def analyze_optimistically(state: MarketResearchState) -> Dict:
     """
@@ -19,12 +18,6 @@ async def analyze_optimistically(state: MarketResearchState) -> Dict:
         reasoning_effort="low",
         temperature=0.7,
         max_tokens=3000  # includes reasoning tokens
-    )
-    
-    # Bind web_search tool to the LLM for autonomous tool calling
-    # Groq returns a 400 when the model writes a malformed tool call; asking again usually works
-    llm_with_tools = llm.bind_tools([web_search]).with_retry(
-        retry_if_exception_type=(BadRequestError,), stop_after_attempt=4
     )
     
     # Let the LLM autonomously decide when to use web search
@@ -45,29 +38,9 @@ async def analyze_optimistically(state: MarketResearchState) -> Dict:
         4. Market timing and trends
         5. Potential for success
         
-        While maintaining credibility, emphasize positive signals and growth potential.""")
+        While maintaining credibility, emphasize positive signals and growth potential.
+        Write at most 350 words as short headings and bullet points. Do not use tables.""")
     ]
     
-    response = await llm_with_tools.ainvoke(messages)
-    
-    # Check if LLM made tool calls and execute them
-    while hasattr(response, 'tool_calls') and response.tool_calls:
-        messages.append(response)
-        
-        # Execute each tool call
-        for tool_call in response.tool_calls:
-            tool_result = web_search.invoke(tool_call['args']['query'])
-            messages.append({
-                "role": "tool",
-                "content": tool_result,
-                "tool_call_id": tool_call['id']
-            })
-        
-        # Get next response from LLM
-        response = await llm_with_tools.ainvoke(messages)
-    
-    analysis = response
-    
-    # Update state
-    state.optimistic_analysis = analysis.content
+    state.optimistic_analysis = await ask_with_search(llm, messages, state)
     return state.dict()

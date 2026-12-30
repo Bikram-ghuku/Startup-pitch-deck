@@ -1,0 +1,241 @@
+{
+ "idea": "A simple perfume dispenser machine which will have a number of different types of perfumes. The user can select the type of perfume they want and the machine will spray the perfume into the dress of the user. This will be attached outside of hotels, resturants. There will be expensive as well as cheap perfume bottles. The user will have option to choose how much they want and can pay accordingly. A single spray will cost about 10 rupees.",
+ "story": {
+  "theme": "harbor",
+  "name": "Hotel Perfume Dispenser",
+  "tagline": "Touch‑free perfume spray for guests, pay per use, luxury or budget scents",
+  "icon": "spray-can",
+  "photo_query": "hotel lobby",
+  "problem_headline": "Guests want a fresh scent after they leave home",
+  "problems": [
+   {
+    "title": "No scent on arrival",
+    "detail": "Guests arrive without a personal fragrance, feeling less polished.",
+    "icon": "hotel"
+   },
+   {
+    "title": "Expensive perfume bottles",
+    "detail": "Buying a full bottle is costly for a short stay.",
+    "icon": "shopping-bag"
+   },
+   {
+    "title": "Touch surfaces raise hygiene concerns",
+    "detail": "Traditional perfume sprayers require hand contact, risking germs.",
+    "icon": "hand"
+   }
+  ],
+  "solution_headline": "Guests can spray a chosen perfume instantly, paying only for what they use",
+  "steps": [
+   {
+    "title": "Select scent",
+    "detail": "Touch the screen or scan QR to pick a fragrance.",
+    "icon": "smartphone"
+   },
+   {
+    "title": "Choose amount",
+    "detail": "Slide to set spray volume, price updates in real time.",
+    "icon": "sliders-horizontal"
+   },
+   {
+    "title": "Pay",
+    "detail": "Pay ₹10 per spray via NFC or QR, receipt sent.",
+    "icon": "credit-card"
+   },
+   {
+    "title": "Enjoy scent",
+    "detail": "Machine sprays perfume onto clothing, leaving a lasting fresh aroma.",
+    "icon": "spray-can"
+   }
+  ],
+  "differences": [
+   {
+    "title": "Pay‑per‑spray",
+    "detail": "Guests only pay ₹10 per use, no full bottle purchase."
+   },
+   {
+    "title": "Touch‑free hygiene",
+    "detail": "IR sensor triggers spray without hand contact, reducing germ spread."
+   }
+  ],
+  "market_headline": "Target boutique hotels in Tier‑1 cities, where guests value micro‑experiences",
+  "segments": [
+   {
+    "who": "Boutique hotel guests",
+    "why": "They seek quick luxury touches and will pay for a single spray"
+   },
+   {
+    "who": "Fine‑dining restaurant patrons",
+    "why": "They want a signature scent to complement their meal and are willing to spend"
+   },
+   {
+    "who": "Airport lounge visitors",
+    "why": "They have short layovers and appreciate instant freshening without buying a bottle"
+   }
+  ],
+  "evidence": [
+   {
+    "text": "A perfume vending machine charging $3 per spray can earn $15 daily with five sprays.",
+    "quote": "At an average charge of $3 per spray and a conservative volume of 5 sprays per day, the machine generates $15 …",
+    "source": 4
+   },
+   {
+    "text": "Starting a perfume vending machine costs $1,100 to $1,400 and yields $1 to $3 per spray.",
+    "quote": "USD 1,100–1,400 to start, $1–$3 per spray, 10–30 sprays a day",
+    "source": 5
+   }
+  ],
+  "alternatives_headline": "Current scent options don’t give guests control or pay‑per‑use",
+  "alternatives": [
+   {
+    "name": "Traditional perfume bottles",
+    "good": "Full fragrance lasts long",
+    "gap": "Expensive for short stays"
+   },
+   {
+    "name": "Free lobby scent diffusers",
+    "good": "Ambient scent fills area",
+    "gap": "No personal choice, no payment control"
+   },
+   {
+    "name": "Hand‑held spray bottles",
+    "good": "Portable and cheap",
+    "gap": "Requires hand contact, hygiene risk"
+   }
+  ],
+  "our_good": "Instant, personalized perfume spray without touching the machine",
+  "our_gap": "Limited to one scent per cartridge initially",
+  "notes": [
+   "We are building a touch‑free perfume dispenser for hospitality. Our machine fits beside the reception desk and can hold multiple fragrance cartridges.",
+   "We see guests arriving without a personal scent and worrying about hygiene. They often avoid using shared perfume sprayers.",
+   "We let guests choose a fragrance, set the amount, and pay only ₹10 per spray. The dispenser records each transaction for hotel analytics.",
+   "We will start with boutique hotels in Tier‑1 cities because they already offer curated experiences. Our pricing aligns with the average willingness to spend on small luxuries.",
+   "We know existing options are full bottles, ambient diffusers, or hand bottles, but none give pay‑per‑use control. Our device fills that gap with precise, hygienic dosing."
+  ]
+ },
+ "plan": {
+  "economics": {
+   "unit": "dispenser",
+   "sale": "spray",
+   "currency": "₹",
+   "price": 10.0,
+   "volume_basis": "₹10 per spray, assume one spray per guest stay",
+   "sales_per_month": 300.0,
+   "cost_per_sale": 2.0,
+   "fixed_cost_per_month": 2000.0,
+   "cost_basis": "₹8000 pump, ₹4000 sensor, ₹3000 enclosure, ₹2000 electronics",
+   "upfront_cost": 15000.0
+  },
+  "rollout_headline": "Pilot in boutique hotels proves guest willingness to pay",
+  "phases": [
+   {
+    "when": "Months 1 to 3",
+    "goal": "Build working dispenser",
+    "work": "Assemble pump, sensor, payment module, and test spray quality",
+    "test": "Device sprays consistent amount without touching"
+   },
+   {
+    "when": "Months 4 to 6",
+    "goal": "Run hotel pilot",
+    "work": "Install units in ten boutique hotels and collect usage data",
+    "test": "Average spray usage exceeds one per guest"
+   },
+   {
+    "when": "Months 7 to 9",
+    "goal": "Launch commercial service",
+    "work": "Scale production, onboard hotels, and open payment dashboard",
+    "test": "Revenue covers operating costs for each unit"
+   }
+  ],
+  "questions_headline": "Will guests actually pay for a single perfume spray?",
+  "questions": [
+   {
+    "question": "Is ten rupees per spray enough to cover costs?",
+    "answer": "We estimate material cost is low, but we will validate margins during the pilot."
+   },
+   {
+    "question": "Will hotels allow a new device on their premises?",
+    "answer": "We will work with a few boutique partners who see value in added guest experience."
+   },
+   {
+    "question": "Can the touch‑free sensor avoid accidental sprays?",
+    "answer": "We will start with a single‑pump design that reduces false triggers and test in real settings."
+   }
+  ],
+  "traction": [],
+  "team": [],
+  "amount": [],
+  "ask_headline": "We will build a pilot unit and test hotel adoption",
+  "spending": [
+   {
+    "title": "Hardware prototype",
+    "detail": "We will build a single dispenser with touch‑free spray and payment module."
+   },
+   {
+    "title": "Pilot installation",
+    "detail": "We will place units in select boutique hotels to gather usage data."
+   },
+   {
+    "title": "Software platform",
+    "detail": "We will develop a cloud dashboard for venues to track sales and scent popularity."
+   }
+  ],
+  "notes": [
+   "We plan to spend the raise on building the first dispenser, the payment reader, and the sensor that triggers the spray.",
+   "We will launch a small pilot in boutique hotels, offering a free first spray to see if guests choose to pay for more.",
+   "We expect each spray to bring ten rupees, and we will keep material costs low so the margin stays healthy.",
+   "We will track every transaction in a simple cloud view, letting hotels see which scents sell best and how much revenue they earn.",
+   "We will keep the team lean, handling hardware, software, and hotel partnerships ourselves."
+  ]
+ },
+ "sources": [
+  {
+   "title": "Perfume Market Size in India : Estimates, Key Players | NPCS",
+   "url": "https://www.niir.org/market-research/perfume-market",
+   "text": "Nov 18, 2026 · Perfume market size in India: two published estimates and why they differ, deodorant figures, price bands, key brands …"
+  },
+  {
+   "title": "India Perfume Market Size , Share & Industry Statistics, 2035",
+   "url": "https://www.imarcgroup.com/india-perfume-market",
+   "text": "1 day ago · The India perfume market covers fragrance products such as eau de parfum, eau de toilette, perfume sprays, attars and …"
+  },
+  {
+   "title": "India Perfume Market Size Report By 2034",
+   "url": "https://deepmarketinsights.com/vista/insights/perfume-market/india",
+   "text": "The India Perfume Market size was valued at USD 3627.39 Million in 2025 and is projected to reach USD 6528.45 Million by 2034, …"
+  },
+  {
+   "title": "Spraying Perfume Vending Machine – The 2026 Business Guide",
+   "url": "https://vendingcore.com/spraying-perfume-vending-machine/",
+   "text": "Apr 18, 2026 · At an average charge of $3 per spray and a conservative volume of 5 sprays per day, the machine generates $15 …"
+  },
+  {
+   "title": "Perfume Vending Machine Business Guide | Futureino",
+   "url": "https://futureino.ai/blog/perfume-vending-machine-business",
+   "text": "Jul 4, 2026 · How the perfume vending machine business works: USD 1,100–1,400 to start, $1–$3 per spray, 10–30 sprays a day, …"
+  },
+  {
+   "title": "Perfume Vending Machine ROI: How to Calculate Payback",
+   "url": "https://good2own.com/blog/perfume-vending-machine-roi-payback",
+   "text": "Sep 6, 2026 · Learn how to estimate perfume vending machine ROI, including paid sprays, refill cost, venue share, payment fees, ad …"
+  },
+  {
+   "title": "How Much Work Is a Perfume Vending Machine ? An Owner's Week",
+   "url": "https://www.spraystationuk.com/post/how-much-work-is-a-perfume-vending-machine",
+   "text": "Dec 15, 2026 · Day-to-day work on a perfume vending machine is low: most checks are done remotely from a phone or computer. …"
+  },
+  {
+   "title": "India Fragrance Market Size, Trends, Forecast | 2035",
+   "url": "https://www.marketresearchfuture.com/reports/india-fragrance-market-48407",
+   "text": "Nov 16, 2026 · The perfume market size in India is expected to witness double-digit growth as brands focus on affordable luxury …"
+  }
+ ],
+ "photo": null,
+ "facts": {
+  "market": [],
+  "traction": [],
+  "team": [],
+  "amount": ""
+ },
+ "confirmed": [],
+ "edited": {}
+}

@@ -2,11 +2,10 @@
 Debater agent that critiques and challenges innovation proposals.
 """
 from typing import Dict
-from groq import BadRequestError
 from langchain_groq import ChatGroq
 from langchain_core.messages import SystemMessage, HumanMessage
 from states.agent_state import MarketResearchState
-from tools.web_search import web_search
+from agents.search_loop import ask_with_search
 
 async def debate_proposal(state: MarketResearchState) -> Dict:
     """
@@ -19,12 +18,6 @@ async def debate_proposal(state: MarketResearchState) -> Dict:
         reasoning_effort="low",
         temperature=0.7,
         max_tokens=3000  # includes reasoning tokens
-    )
-    
-    # Bind web_search tool to the LLM for autonomous tool calling
-    # Groq returns a 400 when the model writes a malformed tool call; asking again usually works
-    llm_with_tools = llm.bind_tools([web_search]).with_retry(
-        retry_if_exception_type=(BadRequestError,), stop_after_attempt=4
     )
     
     # Let the LLM autonomously decide when to use web search
@@ -52,29 +45,7 @@ async def debate_proposal(state: MarketResearchState) -> Dict:
         Ensure criticism is specific, actionable, and aimed at improving the proposal. Limit the critique to 100 words.""")
     ]
     
-    response = await llm_with_tools.ainvoke(messages)
-    
-    # Check if LLM made tool calls and execute them
-    while hasattr(response, 'tool_calls') and response.tool_calls:
-        messages.append(response)
-        
-        # Execute each tool call
-        for tool_call in response.tool_calls:
-            tool_result = web_search.invoke(tool_call['args']['query'])
-            messages.append({
-                "role": "tool",
-                "content": tool_result,
-                "tool_call_id": tool_call['id']
-            })
-        
-        # Get next response from LLM
-        response = await llm_with_tools.ainvoke(messages)
-    
+    state.current_critique = await ask_with_search(llm, messages, state)
     state.iteration_count += 1
-    critique = response
-
-    print("\n\n\nInnovation Critique: ", critique.content)
-    
-    # Update state
-    state.current_critique = critique.content
+    print("\n\n\nInnovation Critique: ", state.current_critique)
     return state.dict()

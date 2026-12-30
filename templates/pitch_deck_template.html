@@ -1,289 +1,178 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="{{theme}}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{title}}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Roboto:wght@300;400;500;700;900&family=Open+Sans:wght@300;400;600;700;800&family=Poppins:wght@300;400;500;600;700;800;900&family=Montserrat:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/feather.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/animate.css@4.1.1/animate.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.156.1/build/three.min.js"></script>
-    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.2/dist/gsap.min.js"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        'sans': ['Inter', 'system-ui', 'sans-serif'],
-                        'serif': ['Playfair Display', 'Georgia', 'serif'],
-                        'mono': ['JetBrains Mono', 'monospace'],
-                        'roboto': ['Roboto', 'sans-serif'],
-                        'opensans': ['Open Sans', 'sans-serif'],
-                        'poppins': ['Poppins', 'sans-serif'],
-                        'montserrat': ['Montserrat', 'sans-serif'],
-                    },
-                    fontSize: {
-                        'xs': ['0.75rem', { lineHeight: '1rem' }],
-                        'sm': ['0.875rem', { lineHeight: '1.25rem' }],
-                        'base': ['1rem', { lineHeight: '1.5rem' }],
-                        'lg': ['1.125rem', { lineHeight: '1.75rem' }],
-                        'xl': ['1.25rem', { lineHeight: '1.75rem' }],
-                        '2xl': ['1.5rem', { lineHeight: '2rem' }],
-                        '3xl': ['1.875rem', { lineHeight: '2.25rem' }],
-                        '4xl': ['2.25rem', { lineHeight: '2.5rem' }],
-                        '5xl': ['3rem', { lineHeight: '1' }],
-                        '6xl': ['3.75rem', { lineHeight: '1' }],
-                        '7xl': ['4.5rem', { lineHeight: '1' }],
-                        '8xl': ['6rem', { lineHeight: '1' }],
-                        '9xl': ['8rem', { lineHeight: '1' }],
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=Figtree:wght@400;500;600&display=swap">
+<style>
+/* Slides are 1280 x 720 and scaled as a whole, so a layout that fits once fits everywhere */
+:root { --paper: #f7f7f6; --text: #1c1d1f; --text-2: #55585d; --line: #1c1d1f26; --deep: #3d0f22; --accent: #a3264f; --bright: #f2a7bd; --soft: #f3e3e8; }
+[data-theme=forest] { --deep: #12332a; --accent: #1f6f54; --bright: #9ed8ae; --soft: #dfece5; }
+[data-theme=harbor] { --deep: #10304a; --accent: #17639c; --bright: #9ccdf0; --soft: #dfeaf3; }
+[data-theme=clay] { --deep: #43200f; --accent: #a9471a; --bright: #f6b78d; --soft: #f5e5db; }
+[data-theme=graphite] { --deep: #24262a; --accent: #7a5b00; --bright: #f4cf55; --soft: #f1ead2; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #111214; overflow: hidden; height: 100vh; font-family: Figtree, system-ui, sans-serif; color: var(--text); }
+#stage { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: 0 0; }
+.slide { position: absolute; inset: 0; display: none; padding: 64px 72px 72px; background: var(--paper); font-size: 20px; line-height: 1.4; overflow: hidden; }
+.slide.active { display: block; }
+.body { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+.dark { background: var(--deep); color: #fff; --line: #ffffff33; --text-2: #ffffffcc; }
+h1, h2 { font-family: "Bricolage Grotesque", Figtree, sans-serif; font-weight: 600; letter-spacing: -.02em; text-wrap: balance; }
+h1 { font-size: 100px; line-height: 1; }
+.icon { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+h2 { font-size: 46px; line-height: 1.12; max-width: 24em; margin-bottom: 36px; flex: none; }
+h3 { font-size: 1.2em; line-height: 1.25; font-weight: 600; }
+h4 { font-size: .9em; font-weight: 600; color: var(--accent); margin-bottom: .6em; }
+.dark h4 { color: var(--bright); }
+p { color: var(--text-2); text-wrap: pretty; }
+h3 + p { margin-top: .3em; }
+footer { position: absolute; left: 72px; bottom: 28px; font-size: 14px; line-height: 20px; color: var(--text-2); }
+footer span { margin-left: 16px; }
+mark { background: #ffe08a; color: #1c1d1f; padding: 0 .15em; }
+.blank { border: 2px dashed var(--accent); border-radius: 8px; padding: .8em 1em; color: var(--accent); font-weight: 500; }
+.dark .blank { border-color: var(--bright); color: var(--bright); }
+.blank + .blank { margin-top: .8em; }
+.rows > * { padding: 1em 0; border-top: 1px solid var(--line); }
+.rows > .blank { padding: .8em 1em; border: 2px dashed var(--accent); }
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; }
 
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-            background: #000;
-            overflow: hidden;
-            height: 100vh;
-        }
+.cover .body { justify-content: flex-end; padding-bottom: 40px; }
+.lead { font-size: 32px; line-height: 1.3; margin-top: .8em; max-width: 24em; color: var(--bright); }
+.cover .icon { position: absolute; right: -40px; top: 40px; width: 560px; height: 560px; stroke-width: .5; color: var(--bright); opacity: .55; }
+.cover:not(.with-photo) h1 { max-width: 760px; }
+.cover:not(.with-photo) .lead { max-width: 640px; }
+.cover img { position: absolute; right: 0; top: 0; width: 512px; height: 720px; object-fit: cover; }
+.with-photo .body > div { max-width: 640px; }
+.with-photo h1 { font-size: 80px; }
 
-        .presentation-container {
-            width: 100%;
-            height: 100vh;
-            position: relative;
-            overflow: hidden;
-        }
+.problem .body { display: grid; grid-template-columns: 5fr 6fr; gap: 72px; align-items: center; }
+.problem h2 { font-size: 60px; margin: 0; }
+.problem .rows > * { padding: 1.4em 0; display: flex; gap: 1.2em; }
+.problem .icon { width: 2.4em; height: 2.4em; color: var(--accent); }
+.problem .rows > :last-child, .questions .rows > :last-child { border-bottom: 1px solid var(--line); }
 
-        .slide {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: white;
-            visibility: hidden;
-            opacity: 0;
-            overflow-y: auto;
-            pointer-events: none;
-        }
+ol { list-style: none; counter-reset: n; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-bottom: 32px; }
+.steps li { counter-increment: n; position: relative; }
+.steps .icon { display: block; width: 100%; height: 132px; padding: 28px; margin-bottom: 1em; background: var(--soft); border-radius: 12px; color: var(--accent); }
+.steps h3::before { content: counter(n) ". "; color: var(--accent); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: auto; }
+.pair > div { border-top: 1px solid var(--line); padding-top: 1em; }
 
-        .slide.active {
-            visibility: visible !important;
-            opacity: 1 !important;
-            pointer-events: auto;
-            animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-        }
+.fact { color: var(--text); font-size: 1.15em; font-weight: 500; }
+.fact + .fact { margin-top: .8em; }
+.market a { display: block; margin-top: .3em; font-size: .75em; line-height: 1.35; color: var(--accent); }
 
-        @keyframes slideIn {
-            from {
-                opacity: 0;
-                transform: translateY(30px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
+table { width: 100%; border-collapse: separate; border-spacing: 0; }
+th, td { text-align: left; vertical-align: top; padding: .9em 1em .9em 0; border-top: 1px solid var(--line); font-weight: 400; }
+th { font-weight: 600; }
+tr:first-child > * { border-top: 0; }
+.alternatives table { font-size: 1.1em; table-layout: fixed; }
+.alternatives tr:first-child th { color: var(--accent); font-size: .85em; }
+.alternatives tr > :first-child { padding-left: 1em; }
+.ours { background: var(--accent); color: #fff; }
+.ours > * { border: 0; }
 
-        .slide-number {
-            position: absolute;
-            bottom: 20px;
-            right: 20px;
-            font-size: 0.9em;
-            opacity: 0.6;
-        }
+.economics .columns { grid-template-columns: 400px 1fr; gap: 48px; align-items: start; }
+.economics td { text-align: right; font-variant-numeric: tabular-nums; }
+.economics .from { color: var(--text-2); font-size: .8em; padding-right: 0; line-height: 1.75em; white-space: nowrap; }
+.small { font-size: .85em; margin-top: 1em; }
+.chart { width: 100%; }
+.chart polyline { fill: none; stroke: #9b9ea3; stroke-width: 2.5; }
+.chart .low { stroke-dasharray: 6 6; }
+.chart polyline.base { stroke: var(--accent); stroke-width: 5; }
+.chart circle { fill: var(--paper); stroke: var(--accent); stroke-width: 4; }
+.chart .zero { stroke: var(--text); stroke-width: 1; }
+.chart text { font: 400 15px Figtree, sans-serif; fill: var(--text-2); }
+.chart text.base { fill: var(--accent); font-weight: 600; }
 
+.phases, .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.phases { flex: 1; min-height: 0; align-items: stretch; margin-bottom: 24px; }
+.phases li { background: var(--soft); border-radius: 12px; padding: 1.4em; display: flex; flex-direction: column; }
+.phases h3 { font-size: 1.4em; }
+.phases p { margin: .7em 0; }
+.phases .test { margin: auto 0 0; padding-top: .9em; border-top: 1px solid var(--line); color: var(--text); }
+.test b { display: block; font-size: .85em; font-weight: 600; color: var(--accent); }
 
-        /* Responsive design */
-        @media (max-width: 1024px) {
-            .slide {
-                width: 95%;
-                padding: 2rem !important;
-            }
-        }
+.questions .rows > * { display: grid; grid-template-columns: 5fr 6fr; gap: 48px; padding: 1.3em 0; }
+.questions h3 { color: var(--bright); }
+.questions h3 + p { margin: 0; }
+.ask .body { justify-content: space-between; padding-bottom: 32px; }
+.ask h2 { font-size: 60px; margin: 0; }
+.proof .blank { min-height: 6em; }
+.ask .blank { align-self: flex-start; font-size: 1.3em; }
+.amount { font: 600 3.4em/1.1 "Bricolage Grotesque", sans-serif; color: var(--bright); }
+.trio > * { border-top: 1px solid var(--line); padding-top: 1em; }
 
-        @media (max-width: 768px) {
-            .slide {
-                padding: 1.5rem !important;
-            }
-            
-            .slide h2 {
-                font-size: 2.5rem !important;
-                line-height: 1.2 !important;
-            }
-            
-            .slide p, .slide li {
-                font-size: 1rem !important;
-                line-height: 1.6 !important;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .slide {
-                padding: 1rem !important;
-            }
-            
-            .slide h2 {
-                font-size: 2rem !important;
-            }
-        }
-
-        /* Print styles */
-        @media print {
-            body {
-                background: white;
-            }
-
-            .slide {
-                display: block !important;
-                page-break-after: always;
-                box-shadow: none;
-                max-width: 100%;
-                max-height: 100%;
-                border-radius: 0;
-            }
-
-            .navigation, .notes-toggle, .fullscreen-toggle, .presenter-notes {
-                display: none !important;
-            }
-        }
-    </style>
+nav { position: absolute; right: 64px; bottom: 20px; display: flex; gap: 4px; color: #55585d; }
+nav.on-dark { color: #ffffffcc; }
+nav button { font: 500 14px/20px Figtree, sans-serif; color: inherit; background: none; border: 0; border-radius: 6px; padding: 8px; cursor: pointer; }
+nav button:hover { background: #8883; }
+nav button:disabled { opacity: .4; cursor: default; }
+:focus-visible { outline: 2px solid currentColor; }
+#notes { position: absolute; left: 72px; right: 72px; bottom: 72px; background: #1c1d1f; color: #fff; padding: 20px 24px; border-radius: 12px; font-size: 20px; line-height: 1.45; }
+[hidden] { display: none !important; }
+@page { size: 1280px 720px; margin: 0; }
+@media print {
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body { overflow: visible; height: auto; background: none; }
+  #stage { position: static; height: auto; transform: none !important; }
+  .slide { display: block; position: relative; height: 720px; break-after: page; }
+  nav, #notes { display: none; }
+}
+</style>
 </head>
 <body>
-    <div class="presentation-container">
-        {{slides}}
-    </div>
-
-    <button class="fixed top-6 left-6 bg-slate-800/90 hover:bg-blue-600/90 text-white px-6 py-3 rounded-full font-semibold text-sm transition-all duration-300 hover:scale-105 backdrop-blur-sm shadow-lg" onclick="toggleFullscreen()">⛶ Fullscreen</button>
-    <button class="fixed top-6 right-6 bg-slate-800/90 hover:bg-blue-600/90 text-white px-6 py-3 rounded-full font-semibold text-sm transition-all duration-300 hover:scale-105 backdrop-blur-sm shadow-lg" onclick="toggleNotes()">📝 Notes</button>
-    
-    <div class="fixed bottom-8 left-1/2 transform -translate-x-1/2 flex items-center gap-4 bg-slate-800/95 px-8 py-4 rounded-full shadow-2xl backdrop-blur-md">
-        <button class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-full font-semibold text-sm transition-all duration-300 hover:scale-105 disabled:bg-slate-500 disabled:cursor-not-allowed disabled:opacity-50" id="prevBtn" onclick="previousSlide()">← Prev</button>
-        <span class="text-white font-semibold text-sm min-w-[70px] text-center">
-            <span id="currentSlide">1</span> / <span id="totalSlides">1</span>
-        </span>
-        <button class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-full font-semibold text-sm transition-all duration-300 hover:scale-105 disabled:bg-slate-500 disabled:cursor-not-allowed disabled:opacity-50" id="nextBtn" onclick="nextSlide()">Next →</button>
-    </div>
-
-    <div class="fixed bottom-32 left-1/2 transform -translate-x-1/2 bg-slate-800/98 text-white p-8 rounded-xl max-w-2xl hidden text-sm leading-relaxed shadow-2xl backdrop-blur-md" id="presenterNotes"></div>
-
-    <script>
-        let currentSlideIndex = 0;
-        let showNotes = false;
-        const slides = document.querySelectorAll('.slide');
-        const totalSlides = slides.length;
-
-        function showSlide(index) {
-            slides.forEach(slide => slide.classList.remove('active'));
-            
-            if (index >= 0 && index < totalSlides) {
-                currentSlideIndex = index;
-                slides[currentSlideIndex].classList.add('active');
-                
-                document.getElementById('currentSlide').textContent = currentSlideIndex + 1;
-                document.getElementById('totalSlides').textContent = totalSlides;
-                
-                document.getElementById('prevBtn').disabled = currentSlideIndex === 0;
-                document.getElementById('nextBtn').disabled = currentSlideIndex === totalSlides - 1;
-                
-                updateNotes();
-            }
-        }
-
-        function nextSlide() {
-            if (currentSlideIndex < totalSlides - 1) {
-                showSlide(currentSlideIndex + 1);
-            }
-        }
-
-        function previousSlide() {
-            if (currentSlideIndex > 0) {
-                showSlide(currentSlideIndex - 1);
-            }
-        }
-
-        function toggleNotes() {
-            showNotes = !showNotes;
-            updateNotes();
-        }
-
-        function updateNotes() {
-            const notesDiv = document.getElementById('presenterNotes');
-            const currentSlide = slides[currentSlideIndex];
-            const notes = currentSlide.getAttribute('data-notes');
-            
-            if (showNotes && notes) {
-                notesDiv.textContent = notes;
-                notesDiv.classList.remove('hidden');
-                notesDiv.classList.add('block');
-            } else {
-                notesDiv.classList.add('hidden');
-                notesDiv.classList.remove('block');
-            }
-        }
-
-        function toggleFullscreen() {
-            if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen();
-            } else {
-                if (document.exitFullscreen) {
-                    document.exitFullscreen();
-                }
-            }
-        }
-
-        // Keyboard navigation
-        document.addEventListener('keydown', (e) => {
-            switch(e.key) {
-                case 'ArrowRight':
-                case ' ':
-                case 'PageDown':
-                    nextSlide();
-                    e.preventDefault();
-                    break;
-                case 'ArrowLeft':
-                case 'PageUp':
-                    previousSlide();
-                    e.preventDefault();
-                    break;
-                case 'Home':
-                    showSlide(0);
-                    e.preventDefault();
-                    break;
-                case 'End':
-                    showSlide(totalSlides - 1);
-                    e.preventDefault();
-                    break;
-                case 'n':
-                case 'N':
-                    toggleNotes();
-                    break;
-                case 'f':
-                case 'F':
-                    toggleFullscreen();
-                    break;
-            }
-        });
-
-        // Initialize
-        showSlide(0);
-    </script>
+<div id="stage">
+{{slides}}
+<p id="notes" hidden></p>
+<nav aria-label="Slides">
+  <button id="prevBtn" aria-label="Previous slide">Back</button>
+  <button id="nextBtn" aria-label="Next slide">Next</button>
+  <button id="notesBtn" aria-pressed="false">Notes</button>
+  <button id="fullBtn">Full screen</button>
+</nav>
+</div>
+<script>
+const $ = id => document.getElementById(id), slides = [...document.querySelectorAll(".slide")];
+let current = 0;
+function show(i) {
+  current = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s, n) => s.classList.toggle("active", n === current));
+  $("prevBtn").disabled = !current; $("nextBtn").disabled = current === slides.length - 1;
+  document.querySelector("nav").className = slides[current].classList.contains("dark") ? "on-dark" : "";
+  if (parent !== window) parent.postMessage({ slide: current + 1 }, "*");
+  $("notes").textContent = slides[current].dataset.notes || "No notes for this slide";
+}
+// Use the largest type that fits each slide
+function fit() {
+  for (const s of slides) {
+    s.style.display = "block";
+    const body = s.firstElementChild, over = () => body.scrollHeight > body.clientHeight + 1 || body.scrollWidth > body.clientWidth + 1;
+    for (let size = 26; size >= 12; size -= .5) { s.style.fontSize = size + "px"; if (!over()) break; }
+    s.style.display = "";
+  }
+}
+function scale() {
+  const k = Math.min(innerWidth / 1280, innerHeight / 720);
+  $("stage").style.transform = `scale(${k}) translate(-50%, -50%)`;
+}
+const notes = () => { $("notes").hidden = !$("notes").hidden; $("notesBtn").setAttribute("aria-pressed", !$("notes").hidden); };
+const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+$("prevBtn").onclick = () => show(current - 1); $("nextBtn").onclick = () => show(current + 1);
+$("notesBtn").onclick = notes; $("fullBtn").onclick = full;
+addEventListener("resize", scale);
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || (e.key === " " && e.target.tagName === "BUTTON")) return;
+  const act = { ArrowRight: () => show(current + 1), " ": () => show(current + 1), PageDown: () => show(current + 1), ArrowLeft: () => show(current - 1), PageUp: () => show(current - 1),
+    Home: () => show(0), End: () => show(slides.length - 1), n: notes, f: full }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (act) { e.preventDefault(); act(); }
+});
+addEventListener("message", e => { if (e.source === parent && Number.isInteger(e.data?.go)) show(e.data.go - 1); });
+show((parseInt(location.hash.slice(1)) || 1) - 1); scale(); fit();
+document.fonts.ready.then(() => { fit(); if (new URLSearchParams(location.search).has("print")) setTimeout(print, 300); });
+</script>
 </body>
 </html>
-

@@ -29,7 +29,7 @@ async def market_research_graph(
         groq_api_key: API key for ChatGroq
         max_iterations: Maximum number of innovation-debate iterations
         on_progress: Called with (node name, state) after each node, and with
-            ("slide", {"slide": n, "slides": total}) as each slide starts
+            ("deck", {"deck_step": text}) while the deck is written
     """
     
     # Create the graph with state schema
@@ -86,7 +86,7 @@ async def market_research_graph(
     result = initial_state
     async for mode, chunk in app.astream(initial_state, stream_mode=["updates", "custom"]):
         if mode == "custom":
-            node, payload = "slide", chunk
+            node, payload = "deck", chunk
         else:
             # Every node returns the full state, so the last update is the result
             node, payload = next(iter(chunk.items()))

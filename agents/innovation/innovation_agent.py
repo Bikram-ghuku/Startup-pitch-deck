@@ -2,11 +2,10 @@
 Innovation agent that suggests product features and implementation approaches.
 """
 from typing import Dict
-from groq import BadRequestError
 from langchain_groq import ChatGroq
 from langchain_core.messages import SystemMessage, HumanMessage
 from states.agent_state import MarketResearchState
-from tools.web_search import web_search
+from agents.search_loop import ask_with_search
 
 async def generate_innovation_proposal(state: MarketResearchState) -> Dict:
     """
@@ -19,12 +18,6 @@ async def generate_innovation_proposal(state: MarketResearchState) -> Dict:
         reasoning_effort="low",
         temperature=0.7,
         max_tokens=3000  # includes reasoning tokens
-    )
-    
-    # Bind web_search tool to the LLM for autonomous tool calling
-    # Groq returns a 400 when the model writes a malformed tool call; asking again usually works
-    llm_with_tools = llm.bind_tools([web_search]).with_retry(
-        retry_if_exception_type=(BadRequestError,), stop_after_attempt=4
     )
     
     # Let the LLM autonomously decide when to use web search
@@ -54,28 +47,10 @@ async def generate_innovation_proposal(state: MarketResearchState) -> Dict:
         3. Features that can be added to improve its value proposition and are feasible to implement
         4. High level description of the features and how they can be implemented
         
+        Keep the product recognisable: the same customer, the same basic use, at most two added features.
+        Prefer simple features a small team could build. Never invent test results, customers or partners.
         Address any points from the last critique. Limit the proposal to 500 words.""")
     ]
     
-    response = await llm_with_tools.ainvoke(messages)
-    
-    # Check if LLM made tool calls and execute them
-    while hasattr(response, 'tool_calls') and response.tool_calls:
-        messages.append(response)
-        
-        # Execute each tool call
-        for tool_call in response.tool_calls:
-            tool_result = web_search.invoke(tool_call['args']['query'])
-            messages.append({
-                "role": "tool",
-                "content": tool_result,
-                "tool_call_id": tool_call['id']
-            })
-        
-        # Get next response from LLM
-        response = await llm_with_tools.ainvoke(messages)
-    
-    proposal = response
-
-    state.current_proposal = proposal.content
+    state.current_proposal = await ask_with_search(llm, messages, state)
     return state.dict()

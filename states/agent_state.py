@@ -16,6 +16,7 @@ class MarketResearchState(BaseModel):
     optimistic_analysis: str | None = None
     pessimistic_analysis: str | None = None
     market_synthesis: str | None = None
+    sources: list[Dict[str, str]] = []  # every web result the agents saw: title, url, text
     
     # Innovation
     current_proposal: str | None = None
@@ -24,7 +25,7 @@ class MarketResearchState(BaseModel):
     iteration_count: int = 0
     
     # Output
-    pitch_deck: str | None = None
+    pitch_deck: Dict[str, Any] | None = None  # a Deck from agents/pitch_deck/content.py
     pitch_deck_html: str | None = None
 
     def dict(self) -> Dict[str, Any]:

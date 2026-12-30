@@ -4,7 +4,7 @@
 
 # Startup Pitch Deck
 
-**Describe a product idea, watch AI agents argue over it, and get a pitch deck you can present in the browser**
+**Describe a product idea, let AI agents argue over it, then finish and present the deck they write**
 
 [Quick start](#getting-started) &middot; [How it works](#how-it-works) &middot; [Limits](#limits) &middot; [Troubleshooting](#troubleshooting)
 
@@ -27,6 +27,7 @@
     <li><a href="#how-it-works">How it works</a></li>
     <li><a href="#models-and-services">Models and services</a></li>
     <li><a href="#project-structure">Project structure</a></li>
+    <li><a href="#testing">Testing</a></li>
     <li><a href="#limits">Limits</a></li>
     <li><a href="#troubleshooting">Troubleshooting</a></li>
     <li><a href="#acknowledgments">Acknowledgments</a></li>
@@ -37,14 +38,15 @@
 
 ## About the project
 
-<img src="docs/images/start.png" alt="The start page: a box for the idea on the left, and the six steps it goes through on the right" width="100%">
+<img src="docs/images/workspace.png" alt="The workspace: the money slide on the left, and a list of what is left to finish with fields for that slide on the right" width="100%">
 
 Most deck generators go straight from a prompt to slides. This one questions the idea first. One
 analyst makes the case for it and another makes the case against. A strategist reworks the idea, a
-critic marks up each version, and only then are the slides written.
+critic marks up each version, and only then is the deck written. You finish it in the browser.
 
-> **The core idea.** A pitch is better when it has already faced the hard questions. The critic's
-> notes stay on the page next to each proposal, so you can prepare answers as well as slides.
+> **The core idea.** The agents never fill in what only you know. Your results, team and funding are
+> left as dashed boxes, market facts must quote a search result, and guesses about money are labelled
+> until you replace them.
 
 ### Highlights
 
@@ -53,8 +55,9 @@ critic marks up each version, and only then are the slides written.
 | **Argued from both sides** | Separate agents write the case for and the case against, then a third weighs them |
 | **Marked up by a critic** | Each proposal is criticised; the second version has to answer the first round's critique |
 | **Looks things up** | The analysts, the strategist and the critic can search the web while they work |
-| **Progress you can read** | Each argument appears in the web page as soon as it is written |
-| **A deck in one HTML file** | Present it with the arrow keys, open it full screen, or download it |
+| **A list of what is left** | The workspace shows each blank and guess still open, and takes you to its slide |
+| **Edit any slide** | Change the words beside the slide; new figures redraw the payback chart |
+| **Ready to present** | Ten slides with speaker notes, in the browser, as a PDF or as one HTML file |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -69,7 +72,7 @@ critic marks up each version, and only then are the slides written.
 | **[uv](https://docs.astral.sh/uv/getting-started/installation/)** | Installs Python 3.13 and the packages |
 | **Python 3.12 or 3.13** | The pinned packages failed to install on 3.14 |
 | **A [Groq API key](https://console.groq.com/keys)** | Runs the models |
-| **A [Pexels API key](https://www.pexels.com/api/)** | Optional. Without it, slides are made without photos |
+| **A [Pexels API key](https://www.pexels.com/api/)** | Optional. Adds a photo to the cover |
 
 ### Installation
 
@@ -105,11 +108,11 @@ critic marks up each version, and only then are the slides written.
 | Area | Setting | Default |
 |---|---|---|
 | Groq | `GROQ_API_KEY` in `.env` | none, required |
-| Photos | `PEXELS_API_KEY` in `.env` | none, optional |
+| Cover photo | `PEXELS_API_KEY` in `.env` | none, optional |
 | Critique rounds | `ROUNDS` in `server.py`, `max_iterations` in `main.py` | 2 |
 | People waiting | `MAX_WAITING` in `server.py` | 5 |
-| Longest run | `RUN_TIMEOUT` in `server.py` | 40 minutes |
-| Photos per deck | `MAX_IMAGES` in `agents/pitch_deck/pitch_deck.py` | 4 |
+| Longest run | `RUN_TIMEOUT` in `server.py` | 20 minutes |
+| Search results used in the deck | `MAX_SOURCES` in `agents/pitch_deck/pitch_deck.py` | 8 |
 | Models | `model_name` in each file under `agents/` | see [Models and services](#models-and-services) |
 
 ### Let other people use it
@@ -121,8 +124,8 @@ uvicorn server:app --host 0.0.0.0
 ```
 
 There is no login. Anyone who can open the page can spend your Groq quota, so add a login and https
-in front of it before putting it on the internet. Keep it to one server process: runs are held in
-memory and are not shared between workers.
+in front of it before putting it on the internet. Anyone with a deck's link can also edit it. Keep it to
+one server process, because runs are not shared between workers.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -131,21 +134,33 @@ memory and are not shared between workers.
 ## Usage
 
 1. Describe the idea in 30 to 2,000 characters: what it is, who pays, where it is used, what it costs.
-2. Press **Make the deck**. Runs happen one at a time, so you may wait for someone else's to finish.
-3. Read the arguments as they arrive. You can close the page and come back to the same address.
-4. When the deck is ready, open it full size or download it.
+2. While the agents work, add your results, team and how much you are raising. Runs happen one at a
+   time, so you may wait for someone else's to finish.
+3. Work through the **left to finish** list. Each item opens the right slide and field.
+4. Replace the guesses on the money slide and tick **Real figure**. The payback chart redraws.
+5. Press **Present**, or save the deck as a PDF or an HTML file.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/start.png" alt="The home page: a box for the idea beside a sample deck"></td>
+<td width="50%"><img src="docs/images/running.png" alt="A run in progress: the finished steps, fields for what only the founder knows, and the two cases"></td>
+</tr>
+<tr>
+<td align="center">Starting from one paragraph</td>
+<td align="center">While the agents argue</td>
+</tr>
+</table>
 
 | Key in the deck | Action |
 |---|---|
 | `→`, `Space`, `Page Down` | Next slide |
 | `←`, `Page Up` | Previous slide |
 | `Home`, `End` | First or last slide |
+| `N` | Speaker notes |
 | `F` | Full screen |
 
-Decks are also saved as `output/pitch_deck_1.html`, `output/pitch_deck_2.html` and so on.
-
-> **Check every number before you show a deck to anyone.** The agents can get facts wrong or make up
-> figures, and the slides do not list their sources.
+**Your decks** lists the decks made in this browser. They are stored on the server in `output/runs/`.
+`python main.py` saves decks as `output/pitch_deck_1.html`, `output/pitch_deck_2.html` and so on.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -161,23 +176,31 @@ flowchart LR
     S --> N["Proposal"]
     N --> C["Critic"]
     C -- "round 1: rework it" --> N
-    C -- "round 2: done" --> L["Slide plan"]
-    L --> D["Slides, one<br/>at a time"]
-    D --> H["Deck, one<br/>HTML file"]
+    C -- "round 2: done" --> L["Words for<br/>ten slides"]
+    L --> D["Check every<br/>claim"]
+    D --> H["Fixed layouts<br/>draw the deck"]
     W(["Web search"]) -.-> O & P & N & C
-    X(["Pexels photos"]) -.-> D
+    H <--> E["You edit"]
 ```
 
 1. The two analysts, the strategist and the critic each decide when to search the web.
-2. The verdict condenses both analyses to about 200 words. The strategist and the slides work from it.
+2. The verdict condenses both analyses to about 200 words. The strategist works from it.
 3. The strategist and the critic go back and forth for a fixed number of rounds.
-4. The deck model plans 8 to 10 slides, then writes each one as HTML. If a slide comes back empty, its
-   planned bullet points are used instead.
-5. [LangGraph](https://langchain-ai.github.io/langgraph/) runs the steps and passes one shared state
-   between them. `server.py` listens to its updates, and the page asks for them every two seconds.
+4. The deck model writes only words and assumptions, as JSON that must match a schema. It never writes
+   HTML.
+5. Code checks the result, then draws the slides from fixed layouts and works out the payback chart.
+6. [LangGraph](https://langchain-ai.github.io/langgraph/) runs the steps and passes one shared state
+   between them.
 
-The slides are HTML written by a model, so the web app shows them in a sandbox, cut off from the rest
-of the site. A malformed tool call is tried up to four times before the run fails.
+| What the model writes | What happens to it |
+|---|---|
+| Results, team or a sum to raise | Dropped unless it quotes your description word for word |
+| A market fact | Dropped unless its quote and its numbers are in the search result it names |
+| Any other number | Rewritten without it. If one is left, it is highlighted on the slide |
+| Prices, costs and sales | Labelled as guesses until you confirm them |
+
+A matching quote shows where a fact came from, not that the website is right. Follow the links before
+you rely on them.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -188,10 +211,10 @@ of the site. A malformed tool call is tried up to four times before the run fail
 | Service | Where |
 |---|---|
 | **Groq** `openai/gpt-oss-20b` | Both analysts, the verdict, the strategist and the critic |
-| **Groq** `openai/gpt-oss-120b` | The slide plan and the slides |
+| **Groq** `openai/gpt-oss-120b` | The words and assumptions in the deck |
 | **[ddgs](https://pypi.org/project/ddgs/)** | Web search, no key needed |
-| **Pexels** | Slide photos |
-| **Public CDNs** | Tailwind CSS, fonts, icons and charts inside the deck |
+| **Pexels** | A cover photo, if you have a key |
+| **Google Fonts** | Type in the app and the decks |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -201,18 +224,35 @@ of the site. A malformed tool call is tried up to four times before the run fail
 
 | Path | Contents |
 |---|---|
-| `server.py` | Web app: starts runs, reports progress, serves decks |
-| `static/index.html` | The web page |
+| `server.py` | Web app: starts runs, saves them, edits and serves decks |
+| `static/` | The web page |
 | `main.py` | Runs the pipeline from the command line |
 | `graphs/market_research_graph.py` | The order of the steps and the critique loop |
 | `states/agent_state.py` | The state shared by every step |
 | `agents/market_analyst/` | The case for, the case against and the verdict |
 | `agents/innovation/` | The strategist and the critic |
-| `agents/pitch_deck/pitch_deck.py` | Plans and writes the slides |
-| `tools/` | Web search, photo search and saving the deck |
-| `templates/pitch_deck_template.html` | The deck's frame: navigation, fonts, full screen |
+| `agents/search_loop.py` | Web search for the four agents that use it |
+| `agents/pitch_deck/content.py` | What a deck contains, the checks on it, and the sums |
+| `agents/pitch_deck/render.py` | The ten slide layouts and the chart |
+| `agents/pitch_deck/pitch_deck.py` | Asks the model for the words |
+| `tools/` | Web search and photo search |
+| `templates/` | The deck's styles and navigation, and the sample deck |
+| `tests/test_deck.py` | Offline checks on the deck |
 
 `tools/save_pitch_deck_ppt.py` can turn slide data into a PowerPoint file, but nothing calls it yet.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+## Testing
+
+```sh
+python tests/test_deck.py      # no key needed
+```
+
+It checks that invented facts are dropped, the sums are right, text is escaped, and only the intended
+fields can be edited.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -221,12 +261,11 @@ of the site. A malformed tool call is tried up to four times before the run fail
 ## Limits
 
 - **Groq quota.** An account limited to 8,000 tokens a minute, 200,000 tokens a day and 100 requests a
-  day per model takes several minutes per deck and can make only a few decks a day. Your limits are at
+  day per model takes a few minutes per deck and can make only a few decks a day. Your limits are at
   [console.groq.com](https://console.groq.com/settings/limits).
-- **Needs a connection to present.** The deck loads its styles, fonts and photos from the internet.
-- **Restarting the server forgets its runs.** Finished decks stay in `output/`.
-- **No speaker notes yet.** The deck has a Notes button, but the slides are written without notes.
-- **Printing gives one slide.** Only the slide on screen is printed.
+- **Wording can still be wrong.** Numbers are checked; sentences without one are not. Read every slide.
+- **One deck shape.** Every deck has the same ten slides, in one of five palettes.
+- **Fonts need a connection.** Offline, decks use the system font.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -239,9 +278,9 @@ of the site. A malformed tool call is tried up to four times before the run fail
 | Packages fail to build during install | Check `python --version`; use 3.12 or 3.13 |
 | "The server has no GROQ_API_KEY" | Add it to `.env` in the project folder, then restart the server |
 | "The Groq usage limit has been reached" | Wait for the quota to free up, or use an account with higher limits |
-| "That run is gone" | The server was restarted. Start the idea again, or look in `output/` |
+| "The server restarted during this run" | Press **Try again**. Finished decks are kept |
 | "The run stopped because of an error" | The full error is in the terminal running the server |
-| Slides have no photos | Set `PEXELS_API_KEY`; there is also a limit of 4 photos per deck |
+| The cover has a drawing, not a photo | Set `PEXELS_API_KEY` for a photo |
 | Port 8000 is already in use | `uvicorn server:app --port 8100` |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -250,7 +289,7 @@ of the site. A malformed tool call is tried up to four times before the run fail
 
 ## Acknowledgments
 
-- [LangGraph](https://langchain-ai.github.io/langgraph/), [Groq](https://groq.com) and [Pexels](https://www.pexels.com)
+- [LangGraph](https://langchain-ai.github.io/langgraph/), [Groq](https://groq.com), [Pexels](https://www.pexels.com) and [Lucide](https://lucide.dev) icons (ISC licence)
 - [Best-README-Template](https://github.com/othneildrew/Best-README-Template), the structure of this page
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
