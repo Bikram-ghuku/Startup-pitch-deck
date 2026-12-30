@@ -1,4 +1,7 @@
 # On the server: ~/setu/sites/slide-gen.location
+# Without this, the catch-all rule sends /pitch-deck to /setu/pitch-deck. That address is here too because
+# browsers remember the old redirect.
+location ~ ^(/setu/slide-gen|(/setu)?/pitch-deck)(/|$) { return 302 /slide-gen/; }
 location = /slide-gen { return 301 /slide-gen/$is_args$args; }
 location /slide-gen/ {
     resolver 127.0.0.11 valid=30s; # looked up per request, so the other sites still start if this app is down
@@ -9,4 +12,11 @@ location /slide-gen/ {
     proxy_set_header Host $host;
     proxy_set_header Connection "";
     client_max_body_size 13m; # photos of up to 12 MB
+    error_page 502 504 = @slide_gen_restarting;
+}
+location @slide_gen_restarting { # a new version takes about a minute to start on a small server
+    default_type text/html;
+    add_header Retry-After 20 always;
+    add_header Cache-Control no-store always;
+    return 503 '<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="10"><title>Startup Pitch Deck</title><body style="font:18px/1.5 system-ui;max-width:32rem;margin:20vh auto;padding:0 16px"><h1 style="font-size:28px;font-weight:500">Back in a minute</h1><p>A new version is starting. This page reloads by itself, and your decks are safe.</p>';
 }

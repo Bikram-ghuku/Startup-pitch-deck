@@ -21,4 +21,10 @@ get /sample | grep -q 'class="slide'
 # Without a key it must say so, and the data folder must be writable
 docker exec $net-app sh -c 'touch output/x && rm output/x && test ! -e .env'
 curl -sS -X POST -H 'content-type: application/json' -d '{"idea":"A machine that sells umbrellas outside stations"}' "$url/api/runs" | grep -q GROQ_API_KEY
+for old in /pitch-deck /pitch-deck/ /setu/pitch-deck /setu/slide-gen; do
+  [[ $(curl -s -o /dev/null -w '%{redirect_url}' "${url%/slide-gen}$old") == "$url/" ]]
+done
+# While the app restarts, visitors see a page that says so
+docker stop -t 1 $net-app >/dev/null
+[[ $(curl -s -o /dev/null -w '%{http_code}' "$url/") == 503 ]]
 echo "The image works under /slide-gen/"
