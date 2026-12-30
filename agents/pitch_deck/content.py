@@ -66,7 +66,7 @@ class Question(Part):
 
 
 class Economics(Part):
-    unit: str = Field(description="What earns money, singular, without an article: machine, customer, shop")
+    unit: str = Field(description="What you pay for once and then earn from again and again, singular, without an article: machine, shop, or subscriber for a subscription. Never the thing sold")
     sale: str = Field(description="What is sold each time, singular: spray, month of service, order")
     currency: str = Field(description="Symbol only, such as ₹ or $")
     price: float = Field(description="Price of one sale. Use the founder's price if they gave one")

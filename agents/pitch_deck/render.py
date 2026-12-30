@@ -46,7 +46,7 @@ def _chart(e: Economics) -> str:
     ticks = [0] + [v for v in (top, bottom) if abs(y(v) - y(0)) > 24]
     parts += [f'<text class="tick" x="80" y="{y(v) + 5:.1f}" text-anchor="end">{escape(money(e.currency, v))}</text>' for v in ticks]
     parts += [f'<text class="tick" x="{x(m):.1f}" y="386" text-anchor="middle">{m}</text>' for m in (0, months // 2, months)]
-    parts.append('<text class="tick" x="305" y="406" text-anchor="middle">Months after installing</text>' if e.upfront_cost else "")
+    parts.append('<text class="tick" x="305" y="406" text-anchor="middle">Months from the start</text>')
     ends = sorted(((y(s[-1]), label, css) for label, css, s in series))
     label_y = -99.0
     for end, label, css in ends:
