@@ -3,14 +3,20 @@ Offline checks on the deck: no invented facts, correct sums, nothing unescaped.
 
 Run with: python tests/test_deck.py
 """
+import io
 import sys
+import tempfile
 from pathlib import Path
+from unittest.mock import patch
+
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from agents.pitch_deck.content import (Alternative, Deck, Economics, Evidence, Phase, Pictured, Plan, Point, Question, Quoted, Segment, Story,
+from agents.pitch_deck.content import (Alternative, Deck, Economics, Evidence, Phase, Photo, Pictured, Plan, Point, Question, Quoted, Segment, Story,
                                        Facts, cash, drop_unsupported, edit, numbers, payback, set_text, to_do, unsupported_numbers)
-from agents.pitch_deck.render import money, render_slides
+from agents.pitch_deck.render import money, render_deck, render_slides
+from tools import photos
 
 IDEA = "A perfume dispenser outside hotels. A single spray costs about 10 rupees. Asha Rao, a chemist, leads it."
 SOURCES = [{"title": "Fragrance report", "url": "https://www.example.com/report", "text": "Sales of fragrance in India grew 12% in 2025."}]
@@ -26,7 +32,7 @@ def pictured():
 
 def story(**changes):
     return Story(**{**dict(
-        theme="wine", name="Perfume dispenser", tagline="Fresh scent", photo_query="hotel", icon="spray-can", problem_headline="Guests forget perfume",
+        theme="wine", name="Perfume dispenser", tagline="Fresh scent", icon="spray-can", problem_headline="Guests forget perfume",
         problems=[pictured() for _ in range(3)], solution_headline="Pay for one spray", steps=[pictured() for _ in range(4)], differences=[point()] * 2,
         market_headline="Hotels come first", segments=[Segment(who="Guests", why="They forgot")] * 3, evidence=[],
         alternatives_headline="Bottles stay at home", alternatives=[Alternative(name="Bottle", good="Known", gap="Bulky")] * 3,
@@ -86,7 +92,7 @@ def test_text_is_escaped_and_gaps_are_shown():
     bad = '<img src=x onerror="alert(1)">'
     slides = render_slides(deck(story(name=bad, tagline=bad, notes=[bad] * 5), plan(ask_headline=bad)))
     assert len(slides) == 10 and "<img" not in "".join(slides)
-    assert slides[8].count('class="blank"') == 4 and 'class="blank"' in slides[9]
+    assert slides[8].count('class="blank"') == 2 and 'class="blank"' in slides[9]
 
 
 def test_founder_can_finish_the_deck():
@@ -97,17 +103,44 @@ def test_founder_can_finish_the_deck():
     edit(d, "story.tagline", "Loved by 40 guests")
     edit(d, "plan.economics.upfront_cost", 40000)
     page = "".join(render_slides(d))
-    assert not to_do(d) and "blank" not in page and "<mark" not in page and "Guess" not in page and "about 10 months" in page
+    assert not to_do(d) and 'class="blank"' not in page and "<mark" not in page and "Guess" not in page and "about 10 months" in page
 
 
 def test_only_texts_and_amounts_can_be_edited():
     for path, value in [("idea", "x"), ("story.theme", "x"), ("story.steps.9.title", "x"), ("story.steps", "x"), ("story.__class__", "x"), ("story.steps.0.icon", "x"),
-                        ("plan.economics.price", "x"), ("plan.economics.price", -1), ("plan.economics.price", float("nan")), ("story.tagline", 5), ("facts.amount", "x")]:
+                        ("plan.economics.price", "x"), ("plan.economics.price", -1), ("plan.economics.price", float("nan")), ("story.tagline", 5),
+                        ("facts.amount", 5), ("facts.team", "x"), ("facts.nope.0", "x"), ("photos.cover.file", "x")]:
         try:
             edit(deck(), path, value)
         except ValueError:
             continue
         raise AssertionError(path)
+
+
+def test_facts_are_edited_on_the_slide():
+    d = deck()
+    for path, value in [("facts.team.0", "Asha"), ("facts.team.1", "Ravi"), ("facts.team.0", ""), ("facts.amount", " ₹20 lakh ")]:
+        edit(d, path, value)
+    edit(d, "plan.economics.sales_per_month", 500)
+    assert d.facts.team == ["Ravi"] and d.facts.amount == "₹20 lakh" and "sales_per_month" in d.confirmed
+
+
+def test_only_real_images_are_kept():
+    with tempfile.TemporaryDirectory() as folder, patch.object(photos, "FOLDER", Path(folder)):
+        out = io.BytesIO()
+        Image.new("RGBA", (3000, 1000), "red").save(out, "PNG")
+        name = photos.store(out.getvalue())
+        with Image.open(photos.path(name)) as image:
+            assert image.format == "JPEG" and image.size == (1600, 533)
+        d = deck(photos={"cover": Photo(file=name)})
+        assert f"../images/{name}" in render_slides(d)[0] and "data:image/jpeg;base64," in render_deck(d)
+        for bad in (b"", b"<svg onload=alert(1)>", out.getvalue()[:50]):
+            try:
+                photos.store(bad)
+            except ValueError:
+                continue
+            raise AssertionError(bad)
+    assert photos.path("../../.env") is None
 
 
 if __name__ == "__main__":

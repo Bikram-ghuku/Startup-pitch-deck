@@ -6,88 +6,86 @@
 <title>Startup Pitch Deck</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="static/app.css">
 </head>
 <body>
-<header class="bar">
-  <a class="name" href="/">Startup Pitch Deck</a>
-  <a class="button quiet small" href="/" id="new" hidden>New deck</a>
-</header>
 <p class="toast" id="toast" role="alert" hidden></p>
 
+<header class="bar" id="top">
+  <a class="button quiet" href="./" id="back" hidden>All decks</a>
+  <a class="name" href="./" id="name">Startup Pitch Deck</a>
+  <a class="button quiet" href="sample" id="see" target="_blank" rel="noopener">See a sample deck</a>
+</header>
+
 <main id="home" hidden>
-  <section class="hero">
-    <div>
-      <h1>Have your idea argued over, then get the deck</h1>
-      <p class="lead">Two analysts and a critic question it first. What they find becomes ten slides you can finish, present and save as a PDF.</p>
-      <form id="form">
-        <label for="idea">What is your idea?</label>
-        <textarea id="idea" required minlength="30" maxlength="2000" aria-describedby="hint" placeholder="What it is, who pays for it, where they would use it and what it costs"></textarea>
-        <div class="under"><button class="link" type="button" id="example">Use an example</button><span id="hint"></span></div>
-        <button class="button" id="submit">Make the deck</button>
-      </form>
+  <form id="form">
+    <h1>What are you pitching?</h1>
+    <p class="lead">Describe it in a few sentences. Analysts research and question the idea, then write ten slides for you to edit.</p>
+    <div class="ask">
+      <textarea id="idea" aria-label="Your idea" required minlength="30" maxlength="2000" aria-describedby="hint" placeholder="What it is, who pays for it, where they would use it and what it costs"></textarea>
+      <div class="row"><button class="link" type="button" id="example">Use an example</button><span class="hint" id="hint"></span><button class="button" id="submit">Make my deck</button></div>
     </div>
-    <figure>
-      <div class="frame"><iframe id="sample" title="Sample deck" sandbox="allow-scripts allow-popups"></iframe></div>
-      <figcaption>A sample made from one paragraph about a perfume dispenser. Dashed boxes are left for the founder.</figcaption>
-    </figure>
-  </section>
-  <section id="library" hidden>
-    <h2>Your decks</h2>
+  </form>
+  <section>
+    <h2 id="shelf">Your decks</h2>
     <ul class="library" id="decks"></ul>
-    <p class="hint">Remembered by this browser only</p>
   </section>
 </main>
 
-<main id="run" class="run" hidden>
-  <aside>
-    <h1 id="step" role="status"></h1>
-    <progress id="bar" max="1" value="0" aria-label="Progress"></progress>
-    <ol class="stages" id="stages"></ol>
-    <p class="hint" id="wait">Usually a few minutes. You can close this page and find the deck under Your decks.</p>
-    <button class="button" id="retry" hidden>Try again</button>
-  </aside>
-  <div class="stack">
-    <section class="sheet asks" id="asks">
-      <h2>While you wait, add what only you know</h2>
-      <p class="hint">The agents never make these up. Anything you leave empty becomes a dashed box on the slide.</p>
-      <div class="fields" id="early"></div>
-    </section>
-    <div class="stack" id="live"></div>
-  </div>
+<main id="run" hidden>
+  <h1 id="step" role="status"></h1>
+  <p class="lead" id="wait"></p>
+  <ol class="stages" id="stages"></ol>
+  <button class="button" id="retry" hidden>Try again</button>
+  <section class="sheet" id="asks">
+    <h2>Three things only you know</h2>
+    <p class="hint">Answer now or later. They go straight onto your slides.</p>
+    <div class="fields" id="early"></div>
+  </section>
+  <details class="sheet" id="peek"><summary>See what the analysts have found so far</summary><div id="live"></div></details>
 </main>
 
-<main id="work" hidden>
-  <div class="title">
-    <h1 id="title"></h1>
-    <div class="actions">
-      <a class="button quiet" id="download">Download</a>
-      <a class="button quiet" id="pdf" target="_blank" rel="noopener">Save as PDF</a>
-      <a class="button" id="present" target="_blank" rel="noopener">Present</a>
-    </div>
-  </div>
-  <div class="tabs" role="tablist" aria-label="Deck views">
-    <button role="tab" id="tab-deck" aria-controls="view-deck" aria-selected="true">Deck</button>
-    <button role="tab" id="tab-research" aria-controls="view-research" aria-selected="false" tabindex="-1">Research</button>
-  </div>
-  <div class="workspace" id="view-deck" role="tabpanel" aria-labelledby="tab-deck">
-    <div class="viewer">
-      <div class="frame" id="frame"></div>
-      <div class="slides" id="slides" role="group" aria-label="Go to slide"></div>
-    </div>
-    <aside class="panel">
-      <section>
-        <h2 id="left"></h2>
-        <ul class="todo" id="todo"></ul>
-      </section>
-      <section>
-        <div class="row"><h2 id="editing"></h2><span class="hint" id="saved" role="status"></span></div>
-        <div class="fields" id="fields"></div>
-      </section>
-    </aside>
-  </div>
-  <div class="stack" id="view-research" role="tabpanel" aria-labelledby="tab-research" hidden></div>
+<main class="editor" id="work" hidden>
+  <header class="tools">
+    <a class="button quiet" href="./">All decks</a>
+    <div class="file"><h1 id="title"></h1><span class="hint" id="saved" role="status"></span></div>
+    <button class="button quiet" type="button" id="undo">Undo</button>
+    <button class="button quiet" type="button" id="open-research">Research</button>
+    <details class="menu" id="export"><summary class="button quiet">Download</summary>
+      <div><a id="pdf" target="_blank" rel="noopener">PDF <span>To email or print</span></a><a id="download">Web page <span>Opens in any browser</span></a></div>
+    </details>
+    <a class="button" id="present" target="_blank" rel="noopener">Present</a>
+  </header>
+  <nav class="rail" id="rail" aria-label="Slides"></nav>
+  <section class="stage">
+    <div class="frame" id="frame"></div>
+    <div class="under"><button class="button quiet" type="button" id="prev">Previous</button><p class="hint" id="tip"></p><button class="button quiet" type="button" id="next">Next</button></div>
+    <div class="notes" id="notes-box"><label for="notes">What to say on this slide</label><textarea id="notes" rows="3" maxlength="600"></textarea></div>
+  </section>
+  <aside class="panel">
+    <section>
+      <h2 id="left"></h2>
+      <ul class="todo" id="todo"></ul>
+    </section>
+    <section id="words"><h2>Text on this slide</h2><div class="fields" id="fields"></div></section>
+    <section>
+      <h2>Colours</h2>
+      <div class="swatches" id="themes" role="group" aria-label="Deck colours"></div>
+    </section>
+  </aside>
 </main>
-<script src="/static/app.js"></script>
+
+<dialog id="photo" aria-labelledby="photo-title">
+  <h2 id="photo-title">Photo for this slide</h2>
+  <p class="hint">JPEG, PNG or WebP, up to 12 MB</p>
+  <label class="drop" id="drop"><input type="file" id="file" accept="image/jpeg,image/png,image/webp"><span id="drop-text">Choose a photo, or drop one here</span></label>
+  <div class="row"><button class="link" type="button" id="remove">Remove this photo</button><button class="button quiet" type="button" data-close>Cancel</button></div>
+</dialog>
+
+<dialog class="wide" id="research" aria-labelledby="research-title">
+  <div class="row"><h2 id="research-title">The research behind this deck</h2><button class="button quiet" type="button" data-close>Close</button></div>
+  <div id="view-research"></div>
+</dialog>
+<script src="static/app.js"></script>
 </body>
 </html>

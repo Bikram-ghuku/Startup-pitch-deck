@@ -5,7 +5,6 @@
   "name": "Hotel Perfume Dispenser",
   "tagline": "Touch‑free perfume spray for guests, pay per use, luxury or budget scents",
   "icon": "spray-can",
-  "photo_query": "hotel lobby",
   "problem_headline": "Guests want a fresh scent after they leave home",
   "problems": [
    {
@@ -229,7 +228,6 @@
    "text": "Nov 16, 2026 · The perfume market size in India is expected to witness double-digit growth as brands focus on affordable luxury …"
   }
  ],
- "photo": null,
  "facts": {
   "market": [],
   "traction": [],

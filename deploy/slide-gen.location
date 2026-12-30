@@ -1,0 +1,12 @@
+# On the server: ~/setu/sites/slide-gen.location
+location = /slide-gen { return 301 /slide-gen/$is_args$args; }
+location /slide-gen/ {
+    resolver 127.0.0.11 valid=30s; # looked up per request, so the other sites still start if this app is down
+    set $slide_gen http://slide-gen:8000;
+    rewrite ^/slide-gen/(.*)$ /$1 break; # the app uses relative links and does not know its path
+    proxy_pass $slide_gen;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header Connection "";
+    client_max_body_size 13m; # photos of up to 12 MB
+}

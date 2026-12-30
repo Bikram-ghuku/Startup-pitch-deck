@@ -43,12 +43,28 @@ mark { background: #ffe08a; color: #1c1d1f; padding: 0 .15em; }
 .cover .icon { position: absolute; right: -40px; top: 40px; width: 560px; height: 560px; stroke-width: .5; color: var(--bright); opacity: .55; }
 .cover:not(.with-photo) h1 { max-width: 760px; }
 .cover:not(.with-photo) .lead { max-width: 640px; }
-.cover img { position: absolute; right: 0; top: 0; width: 512px; height: 720px; object-fit: cover; }
-.with-photo .body > div { max-width: 640px; }
-.with-photo h1 { font-size: 80px; }
+/* Photos */
+.photo { overflow: hidden; background: var(--soft); }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover .photo { position: absolute; right: 0; top: 0; width: 560px; height: 720px; }
+.problem .photo { position: absolute; left: 0; top: 0; width: 420px; height: 720px; }
+.ask .photo { position: absolute; inset: 0; background: none; z-index: 0; }
+.ask .photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--deep) 35%, color-mix(in srgb, var(--deep) 70%, transparent)); }
+.ask.with-photo .body > :not(.photo) { position: relative; z-index: 1; }
+.ask.with-photo footer { z-index: 1; }
+.proof .photo { position: absolute; right: 0; top: 0; width: 400px; height: 720px; }
+.proof.with-photo .body > :not(.photo) { margin-right: 376px; }
+.proof.with-photo .columns { gap: 40px; }
+.market .photo { position: relative; height: 168px; border-radius: 12px; margin-bottom: .7em; }
+.cover.with-photo .body > div { max-width: 600px; }
+.cover.with-photo h1 { font-size: 80px; }
 
-.problem .body { display: grid; grid-template-columns: 5fr 6fr; gap: 72px; align-items: center; }
+.split { height: 100%; display: grid; grid-template-columns: 5fr 6fr; gap: 72px; align-content: center; align-items: center; }
 .problem h2 { font-size: 60px; margin: 0; }
+.problem.with-photo .split { margin-left: 408px; grid-template-columns: 1fr; gap: 28px; }
+.problem.with-photo h2 { font-size: 46px; }
+.problem.with-photo .rows > * { padding: .9em 0; }
+.problem.with-photo footer { left: 480px; }
 .problem .rows > * { padding: 1.4em 0; display: flex; gap: 1.2em; }
 .problem .icon { width: 2.4em; height: 2.4em; color: var(--accent); }
 .problem .rows > :last-child, .questions .rows > :last-child { border-bottom: 1px solid var(--line); }
@@ -63,6 +79,11 @@ ol { list-style: none; counter-reset: n; }
 
 .fact { color: var(--text); font-size: 1.15em; font-weight: 500; }
 .fact + .fact { margin-top: .8em; }
+.market .trio { margin-bottom: 1.6em; }
+.market .trio > * { border: 0; padding: 0; }
+.market:not(.with-photo) .trio > * { border-top: 1px solid var(--line); padding-top: 1em; }
+.found { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 24px; }
+.market .fact { font-size: 1em; line-height: 1.3; }
 .market a { display: block; margin-top: .3em; font-size: .75em; line-height: 1.35; color: var(--accent); }
 
 table { width: 100%; border-collapse: separate; border-spacing: 0; }
@@ -76,6 +97,7 @@ tr:first-child > * { border-top: 0; }
 .ours > * { border: 0; }
 
 .economics .columns { grid-template-columns: 400px 1fr; gap: 48px; align-items: start; }
+.economics th { white-space: nowrap; }
 .economics td { text-align: right; font-variant-numeric: tabular-nums; }
 .economics .from { color: var(--text-2); font-size: .8em; padding-right: 0; line-height: 1.75em; white-space: nowrap; }
 .small { font-size: .85em; margin-top: 1em; }
@@ -93,6 +115,7 @@ tr:first-child > * { border-top: 0; }
 .phases li { background: var(--soft); border-radius: 12px; padding: 1.4em; display: flex; flex-direction: column; }
 .phases h3 { font-size: 1.4em; }
 .phases p { margin: .7em 0; }
+.phases .test p { margin: 0; color: inherit; }
 .phases .test { margin: auto 0 0; padding-top: .9em; border-top: 1px solid var(--line); color: var(--text); }
 .test b { display: block; font-size: .85em; font-weight: 600; color: var(--accent); }
 
@@ -101,13 +124,41 @@ tr:first-child > * { border-top: 0; }
 .questions h3 + p { margin: 0; }
 .ask .body { justify-content: space-between; padding-bottom: 32px; }
 .ask h2 { font-size: 60px; margin: 0; }
-.proof .blank { min-height: 6em; }
+.proof .blank:not(.editing) { min-height: 6em; }
+.fact + .blank { margin-top: .8em; }
 .ask .blank { align-self: flex-start; font-size: 1.3em; }
 .amount { font: 600 3.4em/1.1 "Bricolage Grotesque", sans-serif; color: var(--bright); }
 .trio > * { border-top: 1px solid var(--line); padding-top: 1em; }
 
+/* The editor in the web app: ?edit */
+.editing { display: none; }
+.edit .editing { display: block; }
+.edit nav, .rail nav, .thumb nav { display: none; }
+.edit [data-path] { cursor: text; border-radius: 4px; outline-offset: 5px; }
+.edit [data-path]:hover { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+.edit .dark [data-path]:hover, .edit .ours [data-path]:hover { outline-color: #ffffff99; }
+.edit [data-path]:focus { outline: 3px solid #2f7cf6; }
+.edit [data-photo], .edit [data-confirm] { cursor: pointer; }
+.edit .photo:hover::before, .edit .photo:focus-visible::before { content: "Change photo"; position: absolute; z-index: 2; left: 50%; top: 50%; translate: -50% -50%; padding: 8px 16px; border-radius: 8px; background: #1c1d1f; color: #fff; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.edit .ask .photo:hover::before, .edit .ask .photo:focus-visible::before { left: auto; right: 40px; top: 32px; translate: none; }
+.photo-add { font: 500 15px/20px Figtree, sans-serif; padding: 8px 14px; border: 2px dashed currentColor; border-radius: 8px; background: none; color: var(--accent); cursor: pointer; }
+.dark .photo-add { color: var(--bright); }
+.cover .photo-add, .problem .photo-add, .ask .photo-add { position: absolute; z-index: 1; right: 40px; top: 32px; }
+.proof .photo-add { position: absolute; right: 72px; bottom: 72px; }
+.market .photo-add { margin-bottom: .6em; }
+.market .photo .photo-add { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; }
+.edit .photo:has(.photo-add)::before { display: none; }
+.edit [data-confirm] { padding: 1px 5px; border: 1px solid currentColor; border-radius: 6px; }
+.edit .slide .body::after { content: none; }
+
+/* Slide thumbnails in the web app: ?rail */
+.rail body { overflow: hidden; height: auto; background: none; }
+.rail #stage { position: static; height: auto; }
+.rail .slide { display: block; position: relative; height: 720px; margin-bottom: var(--gap); border-radius: 48px; }
+
 nav { position: absolute; right: 64px; bottom: 20px; display: flex; gap: 4px; color: #55585d; }
 nav.on-dark { color: #ffffffcc; }
+nav.on-photo { background: #1c1d1fcc; color: #fff; border-radius: 8px; }
 nav button { font: 500 14px/20px Figtree, sans-serif; color: inherit; background: none; border: 0; border-radius: 6px; padding: 8px; cursor: pointer; }
 nav button:hover { background: #8883; }
 nav button:disabled { opacity: .4; cursor: default; }
@@ -137,18 +188,22 @@ nav button:disabled { opacity: .4; cursor: default; }
 </div>
 <script>
 const $ = id => document.getElementById(id), slides = [...document.querySelectorAll(".slide")];
-let current = 0;
+const query = new URLSearchParams(location.search), edit = query.has("edit"), rail = query.has("rail");
+document.documentElement.classList.toggle("edit", edit); document.documentElement.classList.toggle("rail", rail); document.documentElement.classList.toggle("thumb", query.has("thumb"));
+const tell = data => { if (parent !== window) parent.postMessage(data, "*"); };
+let current = 0, waiting = null;
+const drawn = [];  // the HTML each slide was last drawn from
 function show(i) {
   current = Math.max(0, Math.min(slides.length - 1, i));
-  slides.forEach((s, n) => s.classList.toggle("active", n === current));
+  if (!rail) slides.forEach((s, n) => s.classList.toggle("active", n === current));
   $("prevBtn").disabled = !current; $("nextBtn").disabled = current === slides.length - 1;
-  document.querySelector("nav").className = slides[current].classList.contains("dark") ? "on-dark" : "";
-  if (parent !== window) parent.postMessage({ slide: current + 1 }, "*");
+  document.querySelector("nav").className = slides[current].matches(".cover.with-photo, .proof.with-photo") ? "on-photo" : slides[current].classList.contains("dark") ? "on-dark" : "";
   $("notes").textContent = slides[current].dataset.notes || "No notes for this slide";
+  tell({ slide: current + 1, texts: edit ? [...slides[current].querySelectorAll("[data-path]")].map(n => ({ path: n.dataset.path, text: n.dataset.number ?? (n.hasAttribute("data-blank") ? "" : n.textContent), hint: n.hasAttribute("data-blank") ? n.textContent : "", number: "number" in n.dataset })) : [] });
 }
 // Use the largest type that fits each slide
-function fit() {
-  for (const s of slides) {
+function fit(list = slides) {
+  for (const s of list) {
     s.style.display = "block";
     const body = s.firstElementChild, over = () => body.scrollHeight > body.clientHeight + 1 || body.scrollWidth > body.clientWidth + 1;
     for (let size = 26; size >= 12; size -= .5) { s.style.fontSize = size + "px"; if (!over()) break; }
@@ -156,6 +211,12 @@ function fit() {
   }
 }
 function scale() {
+  if (rail) {
+    const k = innerWidth / 1280;
+    document.documentElement.style.setProperty("--gap", 16 / k + "px");
+    $("stage").style.zoom = k;
+    return;
+  }
   const k = Math.min(innerWidth / 1280, innerHeight / 720);
   $("stage").style.transform = `scale(${k}) translate(-50%, -50%)`;
 }
@@ -164,15 +225,78 @@ const full = () => document.fullscreenElement ? document.exitFullscreen() : docu
 $("prevBtn").onclick = () => show(current - 1); $("nextBtn").onclick = () => show(current + 1);
 $("notesBtn").onclick = notes; $("fullBtn").onclick = full;
 addEventListener("resize", scale);
+const typing = () => document.activeElement?.isContentEditable;
 addEventListener("keydown", e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || (e.key === " " && e.target.tagName === "BUTTON")) return;
+  if (rail || typing() || e.ctrlKey || e.metaKey || e.altKey || (e.key === " " && e.target.tagName === "BUTTON")) return;
   const act = { ArrowRight: () => show(current + 1), " ": () => show(current + 1), PageDown: () => show(current + 1), ArrowLeft: () => show(current - 1), PageUp: () => show(current - 1),
     Home: () => show(0), End: () => show(slides.length - 1), n: notes, f: full }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
   if (act) { e.preventDefault(); act(); }
 });
-addEventListener("message", e => { if (e.source === parent && Number.isInteger(e.data?.go)) show(e.data.go - 1); });
+
+// ---------- Editing on the slide ----------
+function arm(slide) {
+  if (!edit) return;
+  slide.querySelectorAll("[data-path]").forEach(n => { n.contentEditable = "plaintext-only"; n.spellcheck = true; });
+  slide.querySelectorAll("figure[data-photo], [data-confirm]").forEach(n => { n.tabIndex = 0; n.setAttribute("role", "button"); if (n.dataset.confirm) n.title = "Click if this figure is right"; else n.setAttribute("aria-label", "Change photo"); });
+}
+// Replace changed slides, but never the one being typed in
+function apply(list) {
+  if (typing()) { waiting = list; return; }
+  waiting = null;
+  const changed = [];
+  list.forEach((html, i) => {
+    if (drawn[i] === html) return;
+    const box = document.createElement("div"); box.innerHTML = html;
+    const next = box.firstElementChild; drawn[i] = html;
+    slides[i].replaceWith(next); slides[i] = next; arm(next); changed.push(next);
+  });
+  if (rail) return fit(changed);
+  show(current); fit(changed);
+}
+if (edit) {
+  let before = "", html = "";
+  addEventListener("focusin", e => {
+    const n = e.target; if (!n.dataset?.path) return;
+    before = n.textContent; html = n.innerHTML;
+    if (n.hasAttribute("data-blank")) n.textContent = "";
+    else if ("number" in n.dataset) n.textContent = n.dataset.number;
+    if ("number" in n.dataset || n.hasAttribute("data-blank")) getSelection().selectAllChildren(n);
+  });
+  addEventListener("keydown", e => {
+    const n = e.target;
+    if (n.dataset?.path && e.key === "Enter") { e.preventDefault(); n.dataset.entered = 1; n.blur(); }
+    if (n.dataset?.path && e.key === "Escape") { n.dataset.cancel = 1; n.blur(); }
+    if ((n.dataset?.photo || n.dataset?.confirm) && ["Enter", " "].includes(e.key)) { e.preventDefault(); n.click(); }
+  });
+  addEventListener("focusout", e => {
+    const n = e.target; if (!n.dataset?.path) return;
+    const text = n.textContent.replace(/\s+/g, " ").trim(), blank = n.hasAttribute("data-blank"), number = "number" in n.dataset;
+    const same = number ? text === n.dataset.number && !n.dataset.entered : blank ? !text : text === before.trim();
+    if (n.dataset.cancel || same) n.innerHTML = html;
+    else waiting = null, drawn[current] = "", tell({ edit: n.dataset.path, value: number ? Number(text.replace(/[^\d.-]/g, "") || NaN) : text });
+    delete n.dataset.cancel; delete n.dataset.entered;
+    setTimeout(() => waiting && apply(waiting));
+  });
+  addEventListener("click", e => {
+    const photo = e.target.closest("[data-photo]"), confirm = e.target.closest("[data-confirm]");
+    if (e.target.closest("a")) e.preventDefault();
+    if (photo) tell({ photo: photo.dataset.photo });
+    if (confirm) tell({ confirm: confirm.dataset.confirm });
+  });
+}
+if (edit) addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !typing()) { e.preventDefault(); tell({ undo: true }); }
+});
+addEventListener("message", e => {
+  if (e.source !== parent || parent === window) return;
+  if (Number.isInteger(e.data?.go)) show(e.data.go - 1);
+  if (typeof e.data?.theme === "string") document.documentElement.dataset.theme = e.data.theme;
+  if (Array.isArray(e.data?.slides)) apply(e.data.slides);
+  if (typeof e.data?.focus === "string") slides[current].querySelector(`[data-path^="${CSS.escape(e.data.focus)}"]`)?.focus();
+});
+slides.forEach(arm);
 show((parseInt(location.hash.slice(1)) || 1) - 1); scale(); fit();
-document.fonts.ready.then(() => { fit(); if (new URLSearchParams(location.search).has("print")) setTimeout(print, 300); });
+document.fonts.ready.then(() => { fit(); tell({ ready: true }); if (query.has("print")) setTimeout(print, 300); });
 </script>
 </body>
 </html>

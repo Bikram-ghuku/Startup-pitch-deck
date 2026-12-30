@@ -1,14 +1,16 @@
+// All addresses are relative, so the app also works under a path such as /slide-gen/
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const EXAMPLE = "A perfume dispenser placed outside hotels and restaurants. People choose from a range of cheap and expensive perfumes, pick how many sprays they want and pay for that amount. One spray costs about 10 rupees.";
-const SLIDES = ["Cover", "Problem", "Solution", "Market", "Rivals", "Money", "Rollout", "Doubts", "Proof", "Ask"];
-let id = "", run, slide = 1, timer, toastTimer, shown = {}, version = 0, saving = Promise.resolve();
+const SLIDES = ["Cover", "Problem", "Solution", "Customers", "Alternatives", "Money", "Rollout", "Hard questions", "Results and team", "The ask"];
+const THEMES = { wine: "Wine", forest: "Forest", harbor: "Harbour", clay: "Clay", graphite: "Graphite" };
+let id = "", run, slide = 1, slot = "", timer, toastTimer, shown = {}, saving = Promise.resolve();
 
 // ---------- Server ----------
 async function api(path, options = {}) {
-  if (options.body) options = { ...options, headers: { "content-type": "application/json" }, body: JSON.stringify(options.body) };
+  if (options.body && !(options.body instanceof Blob)) options = { ...options, headers: { "content-type": "application/json" }, body: JSON.stringify(options.body) };
   let res;
-  try { res = await fetch("/api/runs" + path, options); } catch { throw Object.assign(new Error("Could not reach the server"), { offline: true }); }
+  try { res = await fetch("api/runs" + path, options); } catch { throw Object.assign(new Error("Could not reach the server"), { offline: true }); }
   const data = res.status === 204 ? null : await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(typeof data?.detail === "string" ? data.detail : "That could not be saved. It may be too long."), { status: res.status });
   return data;
@@ -18,8 +20,8 @@ function toast(text) {
   $("toast").textContent = text; $("toast").hidden = !text;
   if (text) toastTimer = setTimeout(toast, 8000, "");
 }
-const remembered = () => { try { return JSON.parse(localStorage.decks || "[]"); } catch { return []; } };
-const remember = ids => { try { localStorage.decks = JSON.stringify(ids.slice(0, 50)); } catch { /* storage is off */ } };
+const remembered = () => { try { return JSON.parse(localStorage.pitchDecks || "[]"); } catch { return []; } };
+const remember = ids => { try { localStorage.pitchDecks = JSON.stringify(ids.slice(0, 50)); } catch { /* storage is off */ } };
 
 // ---------- Agents' Markdown, built as DOM nodes so their text is never treated as HTML ----------
 const inline = s => s.replace(/<br\s*\/?>/gi, " ").split(/\*\*(.+?)\*\*/g).map((t, i) => i % 2 ? el("strong", { textContent: t }) : t.replace(/[*`]/g, ""));
@@ -77,90 +79,75 @@ function research(parent, key) {
   }));
 }
 
-// ---------- Fields ----------
-const FACTS = {
-  traction: { label: "Results so far", rows: 3, hint: "One per line, only what you can prove", placeholder: "40 paid sprays in a one-day test" },
-  team: { label: "Team", rows: 3, hint: "One person per line", placeholder: "Your name, role, most relevant work" },
-  amount: { label: "How much you are raising", placeholder: "₹20 lakh for 12 months" },
-  market: { label: "Market figures", rows: 2, hint: "One per line, with the source", placeholder: "The figure, and where it is from" },
-};
-function field(label, value, { rows, hint, placeholder = "", needs, max = 600 }, save) {
-  const input = el(rows ? "textarea" : "input", { value, placeholder, maxLength: max, id: "f" + Math.random().toString(36).slice(2) });
-  rows ? input.rows = rows : input.type = "text";
-  if (needs) input.className = "needs";
-  // Saves when the field loses focus or Enter is pressed
-  input.onchange = () => save(input.value, input);
-  const box = el("div", {}, el("label", { textContent: label, htmlFor: input.id }), input);
-  if (hint) box.append(el("p", { className: "hint", textContent: hint }));
-  return box;
-}
-const factField = (key, facts, needs) => field(FACTS[key].label, key === "amount" ? facts.amount : facts[key].join("\n"), { ...FACTS[key], needs, max: key === "amount" ? 60 : 1000 },
-  value => save("/facts", { [key]: key === "amount" ? value : value.split("\n").map(s => s.trim()).filter(Boolean) }));
-// One save at a time, in order
-function save(path, body) {
-  const at = id;
-  $("saved").textContent = "Saving";
-  saving = saving.then(() => api(`/${at}${path}`, { method: "PATCH", body })).then(data => {
-    if (id !== at) return;
-    const wasDone = run?.status === "done";
-    run = data; $("saved").textContent = "Saved"; toast("");
-    if (wasDone) { overview(); loadDeck(); }
-  }).catch(e => { if (id === at) { $("saved").textContent = "Not saved"; toast(e.message); } });
-}
-
 // ---------- Home ----------
+const thumb = src => { const f = el("iframe", { src, tabIndex: -1, loading: "lazy" }); f.setAttribute("sandbox", "allow-scripts"); f.setAttribute("aria-hidden", "true"); return f; };
 async function home() {
   $("home").hidden = false; document.title = "Startup Pitch Deck";
-  if (!$("sample").src) $("sample").src = "/sample#1";
   const ids = remembered();
-  if (!ids.length) return $("library").hidden = true;
-  let list;
-  try { list = await api("?ids=" + ids.join(",")); } catch (e) { return toast(e.message); }
-  remember(list.map(r => r.id));
-  $("library").hidden = !list.length;
+  let list = [];
+  if (ids.length) {
+    try { list = await api("?ids=" + ids.join(",")); remember(list.map(r => r.id)); } catch (e) { toast(e.message); }
+    if (id) return;
+  }
+  $("shelf").textContent = list.length ? "Your decks" : "What you will get";
+  $("see").hidden = !list.length;
   $("decks").replaceChildren(...list.map(r => {
-    const state = { queued: "Waiting", running: "In progress", failed: "Stopped", done: r.left ? `${r.left} left to finish` : "Ready to present" }[r.status];
-    const cover = el("a", { className: "cover", href: "#" + r.id }, el("span", { textContent: r.title }));
-    if (r.theme) cover.dataset.theme = r.theme;
+    const state = { queued: "Waiting to start", running: "Being written", failed: "Stopped", done: r.left ? `${r.left} left to finish` : "Ready to present" }[r.status];
+    const open = el("a", { className: "deck", href: "#" + r.id }, el("div", { className: "cover" }, r.status === "done" ? thumb(`decks/${r.id}?rail`) : el("span", { textContent: state })), el("strong", { textContent: r.title }));
     const remove = el("button", { className: "link", type: "button", textContent: "Delete" });
     remove.setAttribute("aria-label", `Delete ${r.title}`);
     remove.onclick = async () => {
       if (!confirm(`Delete "${r.title}"? This cannot be undone.`)) return;
       try { await api("/" + r.id, { method: "DELETE" }); home(); } catch (e) { toast(e.message); }
     };
-    return el("li", {}, cover, el("div", { className: "row" }, el("span", { textContent: `${state}, ${new Date(r.created * 1000).toLocaleDateString("en", { day: "numeric", month: "short" })}` }), remove));
+    return el("li", {}, open, el("div", { className: "row hint" }, el("span", { textContent: `${state}, ${new Date(r.created * 1000).toLocaleDateString("en", { day: "numeric", month: "short" })}` }), remove));
   }));
+  // Nobody's first visit should be an empty shelf
+  if (!list.length) $("decks").append(...[1, 3, 6].map(n => el("li", {}, el("a", { className: "deck", href: "sample#" + n, target: "_blank", rel: "noopener" },
+    el("div", { className: "cover" }, thumb("sample?thumb#" + n)), el("strong", { textContent: `Sample: ${SLIDES[n - 1].toLowerCase()} slide` })))));
 }
-const count = () => $("hint").textContent = `${$("idea").value.length.toLocaleString("en")} of 2,000 characters`;
+const count = () => $("hint").textContent = $("idea").value ? `${$("idea").value.length.toLocaleString("en")} of 2,000` : "";
 async function start(idea, button) {
   button.disabled = true;
   try {
     const { id: made } = await api("", { method: "POST", body: { idea } });
     remember([made, ...remembered()]);
+    $("idea").value = ""; count();
     location.hash = made;
   } catch (e) { toast(e.status === 422 ? "Describe the idea in 30 to 2,000 characters" : e.message); }
   button.disabled = false;
 }
 
 // ---------- While the agents work ----------
+const QUESTIONS = {
+  traction: { label: "What have you already shown?", placeholder: "40 paid sprays in a one-day test", hint: "Sales, a pilot or a survey. One per line" },
+  team: { label: "Who is building it?", placeholder: "Asha Rao, chemist, 6 years in fragrance", hint: "One person per line" },
+  amount: { label: "How much are you raising?", placeholder: "₹20 lakh for 12 months" },
+};
+function question(key) {
+  const { label, placeholder, hint } = QUESTIONS[key], single = key === "amount";
+  const input = el(single ? "input" : "textarea", { id: "q-" + key, placeholder, maxLength: single ? 60 : 800, value: single ? run.facts[key] : run.facts[key].join("\n") });
+  single ? input.type = "text" : input.rows = 3;
+  input.onchange = () => save("/facts", { method: "PATCH", body: { [key]: single ? input.value : input.value.split("\n").map(s => s.trim().slice(0, 200)).filter(Boolean).slice(0, 4) } });
+  return el("div", {}, el("label", { textContent: label, htmlFor: input.id }), input, ...(hint ? [el("p", { className: "hint", textContent: hint })] : []));
+}
 function progress() {
   $("run").hidden = false;
-  const n = run.rounds.length, answered = n && run.rounds[n - 1].critique, last = run.total_rounds;
-  const stages = ["The case for", "The case against", "The verdict"];
-  for (let i = 1; i <= last; i++) stages.push(`Proposal ${i}`, `Critic's notes ${i}`);
-  stages.push("The deck");
-  let at = run.case_for ? 1 : 0;
-  if (run.case_against) at = 2;
-  if (run.synthesis) at = 3 + Math.max(0, n * 2 - (answered || !n ? 0 : 1));
-  const queued = run.status === "queued", failed = run.status === "failed";
-  const step = queued ? "Waiting for another run to finish" : failed ? "The run stopped" : run.deck_step || ["Making the case for", "Making the case against", "Weighing both sides"][at] || (at === stages.length - 1 ? "Writing the deck" : (at - 3) % 2 ? "The critic is marking it up" : "Writing the proposal");
+  const queued = run.status === "queued", failed = run.status === "failed", n = run.rounds.length;
+  const at = !run.case_against ? 0 : !run.synthesis ? 1 : n < run.total_rounds || !run.rounds[n - 1].critique ? 2 : 3;
+  const doing = ["Researching your market", "Weighing both sides", `Improving the idea, round ${Math.max(1, n)} of ${run.total_rounds}`, run.deck_step || "Writing your slides"][at];
+  const step = queued ? "Waiting for another deck to finish" : failed ? "Your deck stopped before it was finished" : doing;
   if ($("step").textContent !== step) $("step").textContent = step;
   document.title = step + " - Startup Pitch Deck";
-  $("bar").value = queued ? 0 : at / stages.length;
-  $("stages").replaceChildren(...stages.map((s, i) => el("li", { textContent: s, className: i < at ? "past" : i === at && !queued && !failed ? "now" : "" })));
-  $("wait").textContent = failed ? run.error : "Usually a few minutes. You can close this page and find the deck under Your decks.";
+  $("stages").replaceChildren(...["Research", "Debate", "Improve", "Write slides"].map((s, i) => {
+    const li = el("li", { textContent: s, className: i < at ? "past" : i === at && !queued && !failed ? "now" : "" });
+    if (li.className === "now") li.setAttribute("aria-current", "step");
+    return li;
+  }));
+  $("wait").textContent = failed ? run.error : "This usually takes 3 to 5 minutes. You can leave this page, your deck will be waiting under All decks.";
   $("retry").hidden = !failed; $("asks").hidden = failed;
-  if (!$("early").children.length) $("early").append(...["traction", "team", "amount"].map(k => factField(k, run.facts)));
+  $("peek").hidden = !run.case_for;
+  if (!$("early").children.length) $("early").append(...Object.keys(QUESTIONS).map(question));
   research($("live"), "live");
 }
 async function poll(at) {
@@ -168,127 +155,180 @@ async function poll(at) {
   try {
     const data = await api("/" + at);
     if (id !== at) return;
-    const first = !run;
     run = data;
     if (run.status === "done") {
       // Keep a half-typed answer: leaving the field saves it before the form goes away
       if ($("early").contains(document.activeElement)) { document.activeElement.blur(); await saving; run = await api("/" + at); if (id !== at) return; }
-      $("run").hidden = true; return workspace();
+      $("run").hidden = true; return editor();
     }
     progress();
     if (run.status === "failed") return;
   } catch (e) {
     if (id !== at) return;
-    if (e.status === 404) { remember(remembered().filter(x => x !== at)); history.replaceState(null, "", "/"); route(); return toast("That deck no longer exists"); }
+    if (e.status === 404) { remember(remembered().filter(x => x !== at)); history.replaceState(null, "", location.pathname); route(); return toast("That deck no longer exists"); }
     toast("Lost contact with the server. Trying again."); wait = 5000;
   }
   timer = setTimeout(poll, wait, at);
 }
 
-// ---------- Workspace ----------
-function workspace() {
-  $("work").hidden = false; slide = 1;
-  if (!remembered().includes(id)) remember([id, ...remembered()]);
-  $("download").href = `/decks/${id}?download=true`; $("pdf").href = `/decks/${id}?print=1`; $("present").href = `/decks/${id}`;
-  $("saved").textContent = "";
-  tab("deck"); overview(); loadDeck(); fields(); research($("view-research"), "tab");
+// ---------- Editor ----------
+const main = () => $("frame").firstElementChild?.contentWindow, small = matchMedia("(max-width: 860px)");
+// One save at a time, in order
+function save(path, options) {
+  const at = id;
+  $("saved").textContent = "Saving";
+  return saving = saving.then(() => api(`/${at}${path}`, options)).then(data => {
+    if (id !== at) return;
+    const editing = run?.status === "done";
+    run = data; $("saved").textContent = "Saved"; toast("");
+    if (editing) refresh();
+    return true;
+  }).catch(e => { if (id === at) { $("saved").textContent = "Not saved"; toast(e.message); if (run?.status === "done") draw(); } });
 }
-function overview() {
-  const name = run.deck.story.name || "Untitled deck", left = run.to_do;
-  $("title").textContent = name; document.title = name + " - Startup Pitch Deck";
-  $("left").textContent = left.length ? `${left.length} left to finish` : "Ready to present";
-  $("todo").replaceChildren(...left.map(item => {
-    const go = el("button", { type: "button" }, el("span", { textContent: item.label }), el("span", { textContent: `Slide ${item.slide}` }));
-    go.onclick = () => { jump(item.slide); (document.querySelector(`[data-item="${item.id}"] :is(input, textarea)`))?.focus(); };
-    return el("li", {}, go);
-  }), ...(left.length ? [] : [el("li", { className: "hint", textContent: "Read it aloud once with the notes before you send it" })]));
-  $("slides").replaceChildren(...SLIDES.map((label, i) => {
-    const b = el("button", { type: "button", textContent: label, title: label, className: left.some(t => t.slide === i + 1) ? "open" : "" });
-    if (slide === i + 1) b.setAttribute("aria-current", "true");
-    b.onclick = () => jump(i + 1);
+const change = body => save("/deck", { method: "PATCH", body });
+// The slide and the thumbnails redraw only what changed
+function draw() {
+  const news = { slides: run.slides, theme: run.deck.story.theme };
+  main()?.postMessage(news, "*"); $("rail").querySelector("iframe")?.contentWindow.postMessage(news, "*");
+}
+function editor() {
+  $("top").hidden = true; $("work").hidden = false; slide = 1; $("saved").textContent = "";
+  if (!remembered().includes(id)) remember([id, ...remembered()]);
+  $("download").href = `decks/${id}?download=true`; $("pdf").href = `decks/${id}?print=1`;
+  const frame = el("iframe", { title: "Slide", src: `decks/${id}?edit#1` });
+  frame.setAttribute("sandbox", "allow-scripts");
+  $("frame").replaceChildren(frame);
+  $("rail").replaceChildren(thumb(`decks/${id}?rail`), ...SLIDES.map((name, i) => {
+    const b = el("button", { type: "button" }, el("span", { textContent: i + 1 }));
+    b.onclick = () => go(i + 1);
     return b;
   }));
+  $("themes").replaceChildren(...Object.entries(THEMES).map(([key, name]) => {
+    const b = el("button", { type: "button", title: name }); b.dataset.theme = key; b.setAttribute("aria-label", name);
+    b.onclick = () => change({ theme: key });
+    return b;
+  }));
+  refresh(); moved(); research($("view-research"), "tab");
 }
-function jump(n) {
-  if (n !== slide) { slide = n; overview(); fields(); }
-  $("frame").lastElementChild?.contentWindow.postMessage({ go: n }, "*");
+function refresh() {
+  const left = run.to_do, name = run.deck.story.name || "Untitled deck";
+  $("title").textContent = name; document.title = name + " - Startup Pitch Deck";
+  $("undo").disabled = !run.can_undo;
+  $("left").textContent = left.length ? `${left.length} left to finish` : "Ready to present";
+  $("todo").replaceChildren(...left.map(item => {
+    const guess = run.guesses.find(g => g.id === item.id);
+    const open = el("button", { type: "button", className: "do" }, el("strong", { textContent: guess ? `${guess.label}: ${guess.id === "sales_per_month" ? "" : run.deck.plan.economics.currency}${guess.value.toLocaleString(run.deck.plan.economics.currency === "₹" ? "en-IN" : "en")}` : item.label }),
+      el("span", { textContent: guess ? "A guess. Check it" : `Slide ${item.slide}` }));
+    if (guess?.basis) open.title = "Guessed from: " + guess.basis;
+    open.onclick = () => fill(item, guess);
+    if (!guess) return el("li", {}, open);
+    const keep = el("button", { type: "button", className: "link", textContent: "Keep" });
+    keep.setAttribute("aria-label", `Keep ${guess.label}`); keep.onclick = () => change({ confirm: { [guess.id]: true } });
+    return el("li", {}, open, keep);
+  }), ...(left.length ? [] : [el("li", { className: "hint", textContent: "Read it aloud once with the notes before you send it" })]));
+  for (const b of $("themes").children) b.setAttribute("aria-pressed", b.dataset.theme === run.deck.story.theme);
+  marks(); draw(); if (document.activeElement !== $("notes")) notes();
 }
-// Load the new version behind the old one, then swap, so saving does not flash
-function loadDeck() {
-  const v = ++version, next = el("iframe", { title: "Your pitch deck", src: `/decks/${id}?v=${v}#${slide}`, allow: "fullscreen" });
-  next.setAttribute("sandbox", "allow-scripts allow-popups");
-  next.style.visibility = $("frame").children.length ? "hidden" : "";
-  next.onload = () => { if (v !== version) return next.remove(); next.style.visibility = ""; while ($("frame").firstElementChild !== next) $("frame").firstElementChild.remove(); next.contentWindow.postMessage({ go: slide }, "*"); };
-  $("frame").append(next);
+function marks() {
+  [...$("rail").querySelectorAll("button")].forEach((b, i) => {
+    const open = run.to_do.some(t => t.slide === i + 1);
+    b.className = open ? "open" : ""; b.setAttribute("aria-label", `Slide ${i + 1}, ${SLIDES[i]}${open ? ", unfinished" : ""}`);
+    slide === i + 1 ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current");
+  });
+}
+function notes() {
+  const [part, n] = slide > 5 ? ["plan", slide - 6] : ["story", slide - 1], text = run.deck[part].notes[n];
+  $("notes-box").hidden = text === undefined; $("notes").value = text ?? "";
+  $("notes").onchange = () => change({ edits: { [`${part}.notes.${n}`]: $("notes").value } });
+}
+function moved() {
+  marks(); notes();
+  $("prev").disabled = slide === 1; $("next").disabled = slide === SLIDES.length;
+  $("present").href = `decks/${id}#${slide}`;
+  $("tip").textContent = small.matches ? `Slide ${slide} of ${SLIDES.length}` : "Click any words, figure or photo on the slide to change it";
+  $("rail").querySelector("[aria-current]").scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+const go = n => main()?.postMessage({ go: n }, "*");
+function fill(item, guess) {
+  const path = guess ? "plan.economics." + item.id : item.id === "amount" ? "facts.amount" : `facts.${item.id}.0`;
+  go(item.slide);
+  if (small.matches) { wanted = path; return; }
+  $("frame").firstElementChild.focus(); main().postMessage({ focus: path }, "*");
+}
+// Phones: the slide is too small to type on, so its words are listed as a form
+let wanted = "";
+function words(texts) {
+  if ($("fields").contains(document.activeElement)) return;
+  $("fields").replaceChildren(...texts.map(({ path, text, hint, number }, i) => {
+    const input = el(number ? "input" : "textarea", { id: "w" + i, value: text, placeholder: hint });
+    number ? Object.assign(input, { type: "number", min: 0, step: "any" }) : Object.assign(input, { rows: text.length > 40 || hint ? 2 : 1, maxLength: 600 });
+    input.dataset.for = path;
+    input.onchange = () => edited(path, number ? (input.value === "" ? NaN : +input.value) : input.value);
+    const label = el("label", { htmlFor: input.id, textContent: number ? run.guesses.find(g => path.endsWith("." + g.id))?.label ?? "Amount" : /headline|name$/.test(path) ? "Headline" : hint ? "Yours to add" : "Text" });
+    return el("div", {}, label, input);
+  }));
+  if (wanted) { const field = $("fields").querySelector(`[data-for="${wanted}"]`); if (field) { wanted = ""; field.focus(); } }
+}
+function edited(path, value) {
+  if (typeof value === "number" && !(value >= 0)) { toast("Enter an amount of zero or more"); return draw(); }
+  change({ edits: { [path]: value } });
 }
 addEventListener("message", e => {
-  if (e.source !== $("frame").firstElementChild?.contentWindow || $("frame").children.length > 1) return;
-  const n = e.data?.slide;
-  if (Number.isInteger(n) && n >= 1 && n <= 10 && n !== slide) { slide = n; overview(); fields(); }
-});
-function fields() {
-  const { story, plan } = run.deck, out = [], open = new Set(run.to_do.map(t => t.id));
-  const text = (label, path, rows) => {
-    const value = path.split(".").reduce((o, k) => o[k], run.deck);
-    out.push(field(label, value, { rows }, v => save("/deck", { edits: { [path]: v } })));
-  };
-  const fact = key => { const box = factField(key, run.facts, open.has(key)); box.dataset.item = key; out.push(box); };
-  const each = (list, path, label, parts) => list.forEach((_, i) => parts.forEach(([key, name, rows]) => text(`${label} ${i + 1}, ${name}`, `${path}.${i}.${key}`, rows)));
-  const point = [["title", "title"], ["detail", "text", 2]];
-  [
-    () => { text("Name", "story.name"); text("One line", "story.tagline", 2); },
-    () => { text("Headline", "story.problem_headline", 2); each(story.problems, "story.problems", "Problem", point); },
-    () => { text("Headline", "story.solution_headline", 2); each(story.steps, "story.steps", "Step", point); each(story.differences, "story.differences", "Difference", point); },
-    () => { fact("market"); text("Headline", "story.market_headline", 2); each(story.evidence, "story.evidence", "Found", [["text", "clear to remove", 2]]); each(story.segments, "story.segments", "Customer", [["who", "who"], ["why", "why", 2]]); },
-    () => { text("Headline", "story.alternatives_headline", 2); each(story.alternatives, "story.alternatives", "Rival", [["name", "name"], ["good", "does well"], ["gap", "falls short"]]); text("You do well", "story.our_good"); text("You fall short", "story.our_gap"); },
-    () => run.guesses.forEach(g => out.push(guess(g))),
-    () => { text("Headline", "plan.rollout_headline", 2); each(plan.phases, "plan.phases", "Phase", [["when", "when"], ["goal", "goal"], ["work", "work", 2], ["test", "move on when", 2]]); },
-    () => { text("Headline", "plan.questions_headline", 2); each(plan.questions, "plan.questions", "Question", [["question", "asked", 2], ["answer", "your answer", 3]]); },
-    () => { fact("traction"); fact("team"); },
-    () => { fact("amount"); text("Headline", "plan.ask_headline", 2); each(plan.spending, "plan.spending", "Spend", point); },
-  ][slide - 1]();
-  const note = slide > 5 ? ["plan", slide - 6] : ["story", slide - 1];
-  if (run.deck[note[0]].notes[note[1]] !== undefined) text("Speaker notes", `${note[0]}.notes.${note[1]}`, 4);
-  $("editing").textContent = `Edit slide ${slide}`;
-  $("fields").replaceChildren(...out);
-}
-function guess({ id: key, label, value, given, basis }) {
-  const input = el("input", { type: "number", min: 0, step: "any", value, id: "g-" + key }), tick = el("input", { type: "checkbox", checked: given });
-  const box = el("div", { className: given ? "guess" : "guess open" }, el("label", { textContent: label, htmlFor: input.id }), input, el("label", { className: "check" }, tick, "Real figure"));
-  if (basis && !given) box.append(el("p", { className: "hint", textContent: "Guessed from: " + basis }));
-  box.dataset.item = key;
-  const store = () => {
-    if (input.value === "" || !input.validity.valid) return toast("Enter an amount of zero or more");
-    box.classList.toggle("open", !tick.checked);
-    save("/deck", { edits: { [`plan.economics.${key}`]: +input.value }, confirm: { [key]: tick.checked } });
-  };
-  input.onchange = tick.onchange = store;
-  return box;
-}
-function tab(name) {
-  for (const t of ["deck", "research"]) {
-    $("tab-" + t).setAttribute("aria-selected", t === name); $("tab-" + t).tabIndex = t === name ? 0 : -1; $("view-" + t).hidden = t !== name;
+  if (!run?.slides || e.source !== main()) return;
+  const d = e.data ?? {};
+  if (Number.isInteger(d.slide) && d.slide >= 1 && d.slide <= SLIDES.length) {
+    if (d.slide !== slide) { slide = d.slide; if ($("fields").contains(document.activeElement)) document.activeElement.blur(); moved(); }
+    if (small.matches && Array.isArray(d.texts)) words(d.texts);
   }
+  if (typeof d.edit === "string") edited(d.edit, d.value);
+  if (typeof d.confirm === "string") change({ confirm: { [d.confirm]: true } });
+  if (typeof d.photo === "string") { slot = d.photo; $("remove").hidden = !run.photos.includes(slot); $("drop-text").textContent = "Choose a photo, or drop one here"; $("file").value = ""; $("photo").showModal(); }
+  if (d.undo) undo();
+  if (d.ready) draw();
+});
+const undo = () => { if (run.can_undo) save("/undo", { method: "POST" }); };
+async function upload(file) {
+  if (!file) return;
+  $("drop-text").textContent = "Adding your photo";
+  const ok = await save("/photos/" + slot, { method: "PUT", body: file });
+  if (ok) $("photo").close(); else $("drop-text").textContent = "Choose another photo, or drop one here";
 }
-for (const t of ["deck", "research"]) {
-  $("tab-" + t).onclick = () => tab(t);
-  $("tab-" + t).onkeydown = e => { if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return; const other = t === "deck" ? "research" : "deck"; tab(other); $("tab-" + other).focus(); };
-}
+$("file").onchange = () => upload($("file").files[0]);
+$("drop").ondragover = e => { e.preventDefault(); $("drop").classList.add("over"); };
+$("drop").ondragleave = () => $("drop").classList.remove("over");
+$("drop").ondrop = e => { e.preventDefault(); $("drop").classList.remove("over"); upload(e.dataTransfer.files[0]); };
+$("remove").onclick = () => { save("/photos/" + slot, { method: "DELETE" }); $("photo").close(); };
+$("undo").onclick = undo; $("prev").onclick = () => go(slide - 1); $("next").onclick = () => go(slide + 1);
+$("open-research").onclick = () => $("research").showModal();
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
+document.querySelectorAll("dialog").forEach(d => d.onclick = e => { if (e.target === d) d.close(); });
+// Clicks inside the slide's frame do not reach this page, so watch for focus leaving too
+addEventListener("click", e => { if (!$("export").contains(e.target) || e.target.closest("#export a")) $("export").open = false; });
+addEventListener("blur", () => { $("export").open = false; });
+addEventListener("keydown", e => {
+  if (e.key === "Escape" && $("export").open) { $("export").open = false; $("export").firstElementChild.focus(); }
+  if ($("work").hidden || document.querySelector("dialog[open]") || e.target.matches("input, textarea")) return;
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const by = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 }[e.key];
+  if (by) { e.preventDefault(); go(slide + by); }
+});
 
 // ---------- Which screen ----------
 function route() {
   clearTimeout(timer); toast("");
-  id = location.hash.slice(1); run = undefined; shown = {}; version++;
-  for (const box of ["live", "early", "frame", "view-research"]) $(box).replaceChildren();
+  id = location.hash.slice(1); run = undefined; shown = {}; wanted = "";
+  document.querySelectorAll("dialog[open]").forEach(d => d.close());
+  for (const box of ["live", "early", "frame", "rail", "fields", "view-research"]) $(box).replaceChildren();
   for (const screen of ["home", "run", "work"]) $(screen).hidden = true;
-  $("new").hidden = !id; scrollTo(0, 0);
+  $("top").hidden = false; $("back").hidden = !id; $("name").hidden = !!id; $("top").classList.toggle("inside", !!id); $("see").hidden = !!id; scrollTo(0, 0);
   id ? poll(id) : home();
 }
 $("form").onsubmit = e => { e.preventDefault(); start($("idea").value, $("submit")); };
 $("retry").onclick = () => start(run.idea, $("retry"));
 $("example").onclick = () => { $("idea").value = EXAMPLE; count(); $("idea").focus(); };
 $("idea").oninput = count;
-document.querySelectorAll('a[href="/"]').forEach(a => a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (location.hash) { history.pushState(null, "", "/"); route(); } $("idea").focus(); });
+document.querySelectorAll('a[href="./"]').forEach(a => a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (location.hash) { history.pushState(null, "", location.pathname); route(); } });
 // Back and forward fire both events; route once
 addEventListener("popstate", route);
 count(); route();

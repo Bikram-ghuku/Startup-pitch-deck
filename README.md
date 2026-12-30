@@ -21,6 +21,7 @@
         <li><a href="#installation">Installation</a></li>
         <li><a href="#configuration">Configuration</a></li>
         <li><a href="#let-other-people-use-it">Let other people use it</a></li>
+        <li><a href="#deploy-on-a-server">Deploy on a server</a></li>
       </ul>
     </li>
     <li><a href="#usage">Usage</a></li>
@@ -38,7 +39,7 @@
 
 ## About the project
 
-<img src="docs/images/workspace.png" alt="The workspace: the money slide on the left, and a list of what is left to finish with fields for that slide on the right" width="100%">
+<img src="docs/images/workspace.png" alt="The editor: slide thumbnails on the left, the money slide in the middle, and a list of what is left to finish on the right" width="100%">
 
 Most deck generators go straight from a prompt to slides. This one questions the idea first. One
 analyst makes the case for it and another makes the case against. A strategist reworks the idea, a
@@ -55,8 +56,9 @@ critic marks up each version, and only then is the deck written. You finish it i
 | **Argued from both sides** | Separate agents write the case for and the case against, then a third weighs them |
 | **Marked up by a critic** | Each proposal is criticised; the second version has to answer the first round's critique |
 | **Looks things up** | The analysts, the strategist and the critic can search the web while they work |
-| **A list of what is left** | The workspace shows each blank and guess still open, and takes you to its slide |
-| **Edit any slide** | Change the words beside the slide; new figures redraw the payback chart |
+| **A list of what is left** | The editor shows each blank and guess still open, and takes you to it |
+| **Edit on the slide** | Click any words or figure and type. New figures redraw the payback chart, and every change can be undone |
+| **Your own photos** | Add photos to five of the slides; the layout makes room for them |
 | **Ready to present** | Ten slides with speaker notes, in the browser, as a PDF or as one HTML file |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -72,7 +74,6 @@ critic marks up each version, and only then is the deck written. You finish it i
 | **[uv](https://docs.astral.sh/uv/getting-started/installation/)** | Installs Python 3.13 and the packages |
 | **Python 3.12 or 3.13** | The pinned packages failed to install on 3.14 |
 | **A [Groq API key](https://console.groq.com/keys)** | Runs the models |
-| **A [Pexels API key](https://www.pexels.com/api/)** | Optional. Adds a photo to the cover |
 
 ### Installation
 
@@ -90,7 +91,6 @@ critic marks up each version, and only then is the deck written. You finish it i
 3. Create a file called `.env` in the project folder. Git ignores it.
    ```sh
    GROQ_API_KEY=your-key
-   PEXELS_API_KEY=your-key
    ```
 4. Start the web app and open [http://localhost:8000](http://localhost:8000).
    ```sh
@@ -108,7 +108,6 @@ critic marks up each version, and only then is the deck written. You finish it i
 | Area | Setting | Default |
 |---|---|---|
 | Groq | `GROQ_API_KEY` in `.env` | none, required |
-| Cover photo | `PEXELS_API_KEY` in `.env` | none, optional |
 | Critique rounds | `ROUNDS` in `server.py`, `max_iterations` in `main.py` | 2 |
 | People waiting | `MAX_WAITING` in `server.py` | 5 |
 | Longest run | `RUN_TIMEOUT` in `server.py` | 20 minutes |
@@ -127,6 +126,37 @@ There is no login. Anyone who can open the page can spend your Groq quota, so ad
 in front of it before putting it on the internet. Anyone with a deck's link can also edit it. Keep it to
 one server process, because runs are not shared between workers.
 
+### Deploy on a server
+
+With Docker, on any machine:
+
+```sh
+docker build -t slide-gen .
+docker run -p 8000:8000 --env-file .env -v slide-gen:/app/output slide-gen
+```
+
+**Continuous deploy.** `.github/workflows/deploy.yml` runs on every push to `langgraph` or `web-app`:
+
+| Job | What it does |
+|---|---|
+| `test` | Runs the offline tests |
+| `image` | Builds the image and checks it behind nginx, with the server's own `location` file |
+| `publish` | Pushes `ghcr.io/bikram-ghuku/startup-pitch-deck`, tagged with the commit (x86 only) |
+| `deploy` | Starts that image on the server, and goes back to the last one if it does not become healthy |
+
+It expects a server that already runs the nginx container from
+[Setu](https://github.com/Bikram-ghuku/sarvam-hackathon#deploy-on-a-server). Set it up once, from your
+own machine:
+
+```sh
+deploy/setup.sh opc@<server-ip> -i ~/.ssh/<your-key>
+```
+
+This copies your `GROQ_API_KEY` and the deploy files to `~/slide-gen` on the server, adds `/slide-gen/`
+to nginx, and gives GitHub a new key that can only run `deploy/deploy.sh`. Until then the `deploy` job is
+skipped. After changing `deploy/` or the Groq key, run it again. A deploy stops any deck being written
+at that moment; finished decks are kept.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ---
@@ -136,14 +166,17 @@ one server process, because runs are not shared between workers.
 1. Describe the idea in 30 to 2,000 characters: what it is, who pays, where it is used, what it costs.
 2. While the agents work, add your results, team and how much you are raising. Runs happen one at a
    time, so you may wait for someone else's to finish.
-3. Work through the **left to finish** list. Each item opens the right slide and field.
-4. Replace the guesses on the money slide and tick **Real figure**. The payback chart redraws.
-5. Press **Present**, or save the deck as a PDF or an HTML file.
+3. Click any words or figure on a slide to change it. `Enter` saves, `Esc` cancels. On a phone, the
+   words are listed below the slide instead.
+4. Work through the **left to finish** list. Correct each guess about money, or press **Keep** if it is
+   right.
+5. Press **Add a photo** on a slide to use one of your own, and pick the deck's colours.
+6. Press **Present**, or download the deck as a PDF or a web page.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/start.png" alt="The home page: a box for the idea beside a sample deck"></td>
-<td width="50%"><img src="docs/images/running.png" alt="A run in progress: the finished steps, fields for what only the founder knows, and the two cases"></td>
+<td width="50%"><img src="docs/images/start.png" alt="The home page: a box for the idea above slides from a sample deck"></td>
+<td width="50%"><img src="docs/images/running.png" alt="A deck being written: four stages, and questions about results, team and funding"></td>
 </tr>
 <tr>
 <td align="center">Starting from one paragraph</td>
@@ -159,7 +192,8 @@ one server process, because runs are not shared between workers.
 | `N` | Speaker notes |
 | `F` | Full screen |
 
-**Your decks** lists the decks made in this browser. They are stored on the server in `output/runs/`.
+**Your decks** lists the decks made in this browser. They are stored on the server in
+`output/runs/`, and their photos in `output/images/`. Deleting a deck leaves its photos there.
 `python main.py` saves decks as `output/pitch_deck_1.html`, `output/pitch_deck_2.html` and so on.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -213,7 +247,6 @@ you rely on them.
 | **Groq** `openai/gpt-oss-20b` | Both analysts, the verdict, the strategist and the critic |
 | **Groq** `openai/gpt-oss-120b` | The words and assumptions in the deck |
 | **[ddgs](https://pypi.org/project/ddgs/)** | Web search, no key needed |
-| **Pexels** | A cover photo, if you have a key |
 | **Google Fonts** | Type in the app and the decks |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -235,9 +268,11 @@ you rely on them.
 | `agents/pitch_deck/content.py` | What a deck contains, the checks on it, and the sums |
 | `agents/pitch_deck/render.py` | The ten slide layouts and the chart |
 | `agents/pitch_deck/pitch_deck.py` | Asks the model for the words |
-| `tools/` | Web search and photo search |
+| `tools/` | Web search and uploaded photos |
 | `templates/` | The deck's styles and navigation, and the sample deck |
 | `tests/test_deck.py` | Offline checks on the deck |
+| `Dockerfile`, `deploy/` | The image, and the files the server uses |
+| `.github/workflows/deploy.yml` | Tests, builds and deploys each push |
 
 `tools/save_pitch_deck_ppt.py` can turn slide data into a PowerPoint file, but nothing calls it yet.
 
@@ -251,8 +286,8 @@ you rely on them.
 python tests/test_deck.py      # no key needed
 ```
 
-It checks that invented facts are dropped, the sums are right, text is escaped, and only the intended
-fields can be edited.
+It checks that invented facts are dropped, the sums are right, text is escaped, only the intended
+fields can be edited, and only real images are accepted.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -264,6 +299,7 @@ fields can be edited.
   day per model takes a few minutes per deck and can make only a few decks a day. Your limits are at
   [console.groq.com](https://console.groq.com/settings/limits).
 - **Wording can still be wrong.** Numbers are checked; sentences without one are not. Read every slide.
+- **No stock photos.** Decks come with icons and a chart; photos are yours to add.
 - **One deck shape.** Every deck has the same ten slides, in one of five palettes.
 - **Fonts need a connection.** Offline, decks use the system font.
 
@@ -280,7 +316,6 @@ fields can be edited.
 | "The Groq usage limit has been reached" | Wait for the quota to free up, or use an account with higher limits |
 | "The server restarted during this run" | Press **Try again**. Finished decks are kept |
 | "The run stopped because of an error" | The full error is in the terminal running the server |
-| The cover has a drawing, not a photo | Set `PEXELS_API_KEY` for a photo |
 | Port 8000 is already in use | `uvicorn server:app --port 8100` |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -289,7 +324,7 @@ fields can be edited.
 
 ## Acknowledgments
 
-- [LangGraph](https://langchain-ai.github.io/langgraph/), [Groq](https://groq.com), [Pexels](https://www.pexels.com) and [Lucide](https://lucide.dev) icons (ISC licence)
+- [LangGraph](https://langchain-ai.github.io/langgraph/), [Groq](https://groq.com) and [Lucide](https://lucide.dev) icons (ISC licence)
 - [Best-README-Template](https://github.com/othneildrew/Best-README-Template), the structure of this page
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>

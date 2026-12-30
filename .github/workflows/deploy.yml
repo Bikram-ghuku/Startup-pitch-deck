@@ -1,0 +1,65 @@
+# Tests every change. On the branches below it also publishes the Docker image and deploys it.
+name: deploy
+on:
+  push: { branches: [langgraph, web-app], paths-ignore: ["**.md", "docs/**"] }
+  pull_request:
+permissions:
+  contents: read
+concurrency: { group: "deploy-${{ github.ref }}", cancel-in-progress: "${{ github.event_name == 'pull_request' }}" }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python tests/test_deck.py
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with: { context: ., load: true, tags: "app:ci", cache-from: "type=gha", cache-to: "type=gha,mode=max" }
+      - name: Check it serves the app under /slide-gen/
+        run: deploy/check.sh app:ci
+
+  publish:
+    needs: [test, image]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: docker/build-push-action@v6
+        with: { context: ., platforms: linux/amd64, push: true, tags: "${{ env.IMAGE }}:latest,${{ env.IMAGE }}:${{ github.sha }}", cache-from: "type=gha" }
+
+  # DEPLOY_KEY can only run deploy/deploy.sh on the server; DEPLOY_KNOWN_HOSTS pins the server's host key.
+  # Skipped until deploy/setup.sh has been run.
+  deploy:
+    needs: publish
+    if: vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: { group: production, cancel-in-progress: false }
+    environment: { name: production, url: "https://129-154-33-115.sslip.io/slide-gen/" }
+    steps:
+      - env:
+          KEY: ${{ secrets.DEPLOY_KEY }}
+          HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          install -m 600 /dev/null key && printf '%s\n' "$KEY" > key
+          printf '%s\n' "$HOSTS" > known_hosts
+          ssh -i key -o IdentitiesOnly=yes -o UserKnownHostsFile=known_hosts -o StrictHostKeyChecking=yes "$HOST" "deploy $GITHUB_SHA"
+      - name: Check the public page
+        run: curl -fsS --retry 5 --retry-all-errors --retry-delay 3 https://129-154-33-115.sslip.io/slide-gen/ | grep -q "<title>Startup Pitch Deck"

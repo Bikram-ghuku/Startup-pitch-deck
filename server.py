@@ -12,18 +12,20 @@ import threading
 import time
 import uuid
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from groq import RateLimitError
 from pydantic import BaseModel, Field, StringConstraints
 
-from agents.pitch_deck.content import GUESSES, Deck, Facts, edit, is_given, to_do
-from agents.pitch_deck.render import render_deck
+from agents.pitch_deck.content import GUESSES, PHOTO_SLOTS, Deck, Facts, Photo, edit, is_given, to_do
+from agents.pitch_deck.render import link, render_deck, render_slides
 from graphs.market_research_graph import market_research_graph
+from tools import photos
 
 load_dotenv()
 log = logging.getLogger("uvicorn.error")
@@ -31,6 +33,7 @@ log = logging.getLogger("uvicorn.error")
 ROUNDS = 2
 MAX_WAITING = 5
 RUN_TIMEOUT = 20 * 60  # seconds
+UNDO_STEPS = 20
 HERE = Path(__file__).parent
 RUNS = HERE / "output" / "runs"  # one JSON file per run
 SAMPLE = HERE / "templates" / "sample_deck.json"
@@ -58,6 +61,7 @@ class FactsUpdate(BaseModel):
 class DeckUpdate(BaseModel):
     edits: dict[str, float | Annotated[str, StringConstraints(max_length=600)]] = Field({}, max_length=40)
     confirm: dict[str, bool] = {}
+    theme: Literal["wine", "forest", "harbor", "clay", "graphite"] | None = None
 
 
 def _save(run_id: str) -> None:
@@ -87,12 +91,21 @@ def _get_deck(run_id: str) -> tuple[dict, Deck]:
     return run, Deck.model_validate(run["deck"])
 
 
+def _store(run_id: str, run: dict, deck: Deck) -> dict:
+    """Keep a changed deck, and the version before it for undo."""
+    run["undo"] = [*run.get("undo", []), run["deck"]][-UNDO_STEPS:]
+    run.update(deck=deck.model_dump(mode="json"), title=deck.story.name, theme=deck.story.theme)
+    _save(run_id)
+    return _view(run)
+
+
 def _view(run: dict) -> dict:
-    view = {k: v for k, v in run.items() if k != "deck"} | {"total_rounds": ROUNDS}
+    view = {k: v for k, v in run.items() if k not in ("deck", "undo")} | {"total_rounds": ROUNDS}
     if run["status"] == "done":
         deck = Deck.model_validate(run["deck"])
         view |= {
             "facts": run["deck"]["facts"], "to_do": to_do(deck),
+            "slides": render_slides(deck), "photos": list(deck.photos), "can_undo": bool(run.get("undo")),
             "deck": {"story": run["deck"]["story"], "plan": run["deck"]["plan"]},
             "guesses": [{"id": f, "label": GUESSES[f], "value": getattr(deck.plan.economics, f), "given": is_given(deck, f),
                          "basis": {"sales_per_month": deck.plan.economics.volume_basis, "upfront_cost": deck.plan.economics.cost_basis}.get(f, "")} for f in GUESSES],
@@ -215,9 +228,60 @@ def update_deck(run_id: str, body: DeckUpdate):
         for field, checked in body.confirm.items():
             if field in GUESSES:
                 deck.confirmed = [f for f in deck.confirmed if f != field] + [field] * checked
-        run.update(deck=deck.model_dump(mode="json"), title=deck.story.name)
-        _save(run_id)
+        if body.theme:
+            deck.story.theme = body.theme
+        return _store(run_id, run, deck)
+
+
+@app.post("/api/runs/{run_id}/undo")
+def undo(run_id: str):
+    with data_lock:
+        run, _ = _get_deck(run_id)
+        if run.get("undo"):
+            deck = run["undo"].pop()
+            run.update(deck=deck, title=deck["story"]["name"], theme=deck["story"]["theme"])
+            _save(run_id)
         return _view(run)
+
+
+@app.put("/api/runs/{run_id}/photos/{slot}")
+async def set_photo(run_id: str, slot: str, request: Request):
+    """Use the image sent as the request body."""
+    if slot not in PHOTO_SLOTS:
+        raise HTTPException(404, "This slide has no photo there")
+    _get_deck(run_id)
+    try:
+        data = bytearray()
+        async for chunk in request.stream():
+            data += chunk
+            if len(data) > photos.MAX_BYTES:
+                raise ValueError("The photo is larger than 12 MB")
+        photo = Photo(file=await run_in_threadpool(photos.store, bytes(data)))
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None
+
+    def keep() -> dict:
+        with data_lock:
+            run, deck = _get_deck(run_id)
+            deck.photos[slot] = photo
+            return _store(run_id, run, deck)
+    return await run_in_threadpool(keep)
+
+
+@app.delete("/api/runs/{run_id}/photos/{slot}")
+def remove_photo(run_id: str, slot: str):
+    with data_lock:
+        run, deck = _get_deck(run_id)
+        if not deck.photos.pop(slot, None):
+            return _view(run)
+        return _store(run_id, run, deck)
+
+
+@app.get("/images/{name}")
+def get_image(name: str):
+    if not (file := photos.path(name)):
+        raise HTTPException(404, "No such photo")
+    return FileResponse(file, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 def _page(deck: Deck, download: bool = False) -> HTMLResponse:
@@ -226,7 +290,7 @@ def _page(deck: Deck, download: bool = False) -> HTMLResponse:
     if download:
         name = re.sub(r"[^a-z0-9]+", "-", deck.story.name.lower()).strip("-") or "pitch-deck"
         headers["Content-Disposition"] = f'attachment; filename="{name}.html"'
-    return HTMLResponse(render_deck(deck), headers=headers)
+    return HTMLResponse(render_deck(deck) if download else render_deck(deck, link), headers=headers)
 
 
 @app.get("/decks/{run_id}")

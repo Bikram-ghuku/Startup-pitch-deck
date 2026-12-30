@@ -1,0 +1,14 @@
+# On the server: ~/slide-gen/compose.yml. TAG is the commit to run, set by deploy.sh
+name: slide-gen
+services:
+  slide-gen: # nginx finds the app by this name
+    image: ghcr.io/bikram-ghuku/startup-pitch-deck:${TAG:?set TAG}
+    env_file: .env # GROQ_API_KEY
+    volumes: [data:/app/output]
+    restart: unless-stopped
+    mem_limit: 400m
+    logging: { options: { max-size: 5m, max-file: "2" } }
+    networks: [deploy_default]
+volumes: { data: {} }
+networks:
+  deploy_default: { external: true } # the network of the nginx container

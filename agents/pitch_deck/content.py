@@ -83,7 +83,6 @@ class Story(Part):
     name: str = Field(description="The product's name if the founder gave one, otherwise a plain 2 to 4 word description")
     tagline: str = Field(description="What it does and for whom, at most 14 words")
     icon: Icon = Field(description="The icon closest to the product itself")
-    photo_query: str = Field(description="2 or 3 words for a stock photo of the place where it is used")
     problem_headline: str = Field(description="Who has the problem and when, such as: Guests notice they need perfume when it is back home")
     problems: list[Pictured] = Field(description="Exactly 3")
     solution_headline: str = Field(description="What the customer can now do")
@@ -113,6 +112,14 @@ class Plan(Part):
     notes: list[str] = Field(description="Exactly 5, for the economics, rollout, questions, results and team, and ask slides. The words the founder speaks, as \"we\", 2 or 3 sentences each. Do not name the slide")
 
 
+class Photo(Part):
+    file: str  # in output/images
+
+
+# Where a slide can hold a photo
+PHOTO_SLOTS = ("cover", "problem", "customer0", "customer1", "customer2", "proof", "ask")
+
+
 class Facts(Part):
     """What only the founder knows. Shown as blanks until they fill it in."""
     market: list[str] = []
@@ -127,7 +134,7 @@ class Deck(Part):
     story: Story
     plan: Plan
     sources: list[dict[str, str]] = []
-    photo: str | None = None
+    photos: dict[str, Photo] = {}
     facts: Facts = Facts()
     confirmed: list[str] = []  # economics fields the founder has checked
     edited: dict[str, str] = {}  # texts the founder rewrote, by path
@@ -143,7 +150,7 @@ WORDS = {"ten": "10", "eleven": "11", "twelve": "12", "fifteen": "15", "twenty":
 # The digit in a name such as "Tier-1" is not a claim either
 NUMBER = re.compile(r"(?<![A-Za-z]-)\d[\d,]*(?:\.\d+)?|\b(?:" + "|".join(WORDS) + r")\b", re.IGNORECASE)
 # Fields that may hold any number: checked separately, or a plan rather than a claim
-UNCHECKED = {"quote", "when", "photo_query", "theme", "icon", "economics", "evidence", "traction", "team", "amount"}
+UNCHECKED = {"quote", "when", "theme", "icon", "economics", "evidence", "traction", "team", "amount"}
 
 
 def _flat(text: str) -> str:
@@ -206,8 +213,8 @@ def to_do(deck: Deck) -> list[dict]:
     """What the founder still has to supply or check, with the slide it is on."""
     items = []
     if not deck.facts.market and not any(e.text for e in deck.story.evidence):
-        items.append({"id": "market", "label": "Add a market figure and its source", "slide": 4})
-    items += [{"id": f, "label": f"Check the guess: {GUESSES[f].lower()}", "slide": 6} for f in GUESSES if not is_given(deck, f)]
+        items.append({"id": "market", "label": "Add one market figure and where it is from", "slide": 4})
+    items += [{"id": f, "label": f"Replace a guess: {GUESSES[f].lower()}", "slide": 6} for f in GUESSES if not is_given(deck, f)]
     if not deck.facts.traction:
         items.append({"id": "traction", "label": "Add your results so far", "slide": 9})
     if not deck.facts.team:
@@ -218,7 +225,17 @@ def to_do(deck: Deck) -> list[dict]:
 
 
 def edit(deck: Deck, path: str, value: str | float) -> None:
-    """Change one text or one economics amount. Raises ValueError if the path or value is not editable."""
+    """Change one text, fact or economics amount. Raises ValueError if the path or value is not editable."""
+    if path == "facts.amount" and isinstance(value, str):
+        deck.facts.amount = value.strip()[:60]
+        return
+    if match := re.fullmatch(r"facts\.(market|traction|team)\.(\d)", path):
+        if not isinstance(value, str):
+            raise ValueError("Enter text")
+        items, index = list(getattr(deck.facts, match[1])), int(match[2])
+        items[index:index + 1] = [value.strip()[:200]] if value.strip() else []
+        setattr(deck.facts, match[1], items[:5])
+        return
     try:
         target = deck
         for key in path.split("."):
@@ -232,8 +249,10 @@ def edit(deck: Deck, path: str, value: str | float) -> None:
         if isinstance(value, str) or not math.isfinite(value) or not 0 <= value <= 1e12:
             raise ValueError("Enter an amount of zero or more")
         setattr(deck.plan.economics, field, float(value))
+        if field not in deck.confirmed:  # a figure the founder typed is not a guess
+            deck.confirmed.append(field)
         return
-    if not path.startswith(("story.", "plan.")) or type(target) is not str or field in ("theme", "quote", "photo_query") or not isinstance(value, str):
+    if not path.startswith(("story.", "plan.")) or type(target) is not str or field in ("theme", "quote") or not isinstance(value, str):
         raise ValueError("This cannot be edited")
     set_text(deck, path, value.strip())
     deck.edited[path] = value.strip()

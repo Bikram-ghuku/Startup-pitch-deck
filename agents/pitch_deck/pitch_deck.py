@@ -15,7 +15,6 @@ from pydantic import BaseModel, ValidationError
 from agents.pitch_deck.content import Deck, Facts, Part, Plan, Story, drop_unsupported, numbers, plausible, set_text, unsupported_numbers
 from agents.pitch_deck.render import render_deck
 from states.agent_state import MarketResearchState
-from tools.image_search import _search_pexels
 
 MAX_SOURCES = 8  # keeps each request under an 8,000 tokens a minute limit
 
@@ -120,9 +119,8 @@ CRITIQUE:
                 set_text(story if part == "story" else plan, path, fix.text)
         # Anything still left is marked on the slide
 
-    photos = _search_pexels(story.photo_query)
     deck = Deck(
-        idea=idea, story=story, plan=plan, sources=sources, photo=photos[0]["url"] if photos else None,
+        idea=idea, story=story, plan=plan, sources=sources,
         facts=Facts(traction=[q.text for q in plan.traction], team=[q.text for q in plan.team], amount=plan.amount[0].text if plan.amount else ""),
     )
 

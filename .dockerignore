@@ -1,0 +1,11 @@
+# Only what the server runs goes into the image. Never .env
+*
+!requirements.txt
+!server.py
+!agents
+!graphs
+!states
+!static
+!templates
+!tools
+**/__pycache__
